@@ -1,4 +1,4 @@
-package com.example.boottool;
+package com.teyun.boottool;
 
 import android.app.Activity;
 import android.content.Intent;
