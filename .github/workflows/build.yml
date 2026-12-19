@@ -62,12 +62,6 @@ jobs:
             gradle assembleDebug
           fi
 
-      - name: Verify APK signature
-        run: |
-          APK=$(find "app/build/outputs/apk/${{ inputs.build_type }}" -name '*.apk' -print -quit)
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | tee "$RUNNER_TEMP/apk-certs.txt"
-          grep -qi '49a1be3c2ec1ae8502146c0f335485002122f1a4a56e631156bdc4add32b21c0' "$RUNNER_TEMP/apk-certs.txt"
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

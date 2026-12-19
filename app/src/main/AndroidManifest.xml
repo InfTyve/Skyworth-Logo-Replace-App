@@ -7,7 +7,7 @@
         android:allowBackup="true"
         android:label="BootTool"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme">
+        android:theme="@style/TyTheme">
 
         <activity
             android:name=".MainActivity"
