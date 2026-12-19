@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="#F5F6F8">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="LogoReplace 创维Logo开机定制"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:textColor="#222222" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="替换开机图片 / 开机动画 / 系统配置"
+            android:textSize="14sp"
+            android:textColor="#888888"
+            android:layout_marginTop="4dp" />
+
+        <!-- 授权状态 -->
+        <TextView android:id="@+id/tvDevice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="设备画像：检测中…"
+            android:textSize="12sp"
+            android:textColor="#444444"
+            android:layout_marginTop="16dp" />
+
+        <com.google.android.material.button.MaterialButton 
+            android:id="@+id/btnCycleChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="选择芯片画像"
+            android:layout_marginTop="6dp" />
+
+        <TextView android:id="@+id/tvPrivTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="授权状态：检测中…"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#1565C0"
+            android:layout_marginTop="12dp" />
+
+        <TextView android:id="@+id/tvPrivDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textSize="12sp"
+            android:fontFamily="monospace"
+            android:textColor="#555555"
+            android:layout_marginTop="4dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="10dp">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnDetect"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="重新检测授权" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnShizukuAuth"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="请求 Shizuku" />
+        </LinearLayout>
+
+        <!-- 开机图片 -->
+        <View android:layout_width="match_parent" android:layout_height="1dp"
+            android:background="#DDDDDD" android:layout_marginTop="20dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="① 开机图片（Shizuku root / Magisk 均可）"
+            android:textSize="16sp" android:textStyle="bold" android:textColor="#222222"
+            android:layout_marginTop="16dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="选择 1920x1080 的图片或 bootup_logo.raw，将写入 /data/local/logo.jpg"
+            android:textSize="12sp" android:textColor="#888888" android:layout_marginTop="2dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginTop="8dp">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnPickImage"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="选择图片" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnApplyImage"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="替换开机图片" />
+        </LinearLayout>
+
+        <!-- 开机动画 -->
+        <View android:layout_width="match_parent" android:layout_height="1dp"
+            android:background="#DDDDDD" android:layout_marginTop="20dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="② 开机动画（仅 Magisk，systemless 模块）"
+            android:textSize="16sp" android:textStyle="bold" android:textColor="#222222"
+            android:layout_marginTop="16dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="选择 bootanimation.zip，生成 Magisk 模块覆盖 /system/media，重启生效；不动真实 system 分区"
+            android:textSize="12sp" android:textColor="#888888" android:layout_marginTop="2dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginTop="8dp">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnPickAnim"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="选择动画包" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnApplyAnim"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="安装动画模块" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnRemoveAnim"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="卸载恢复" />
+        </LinearLayout>
+
+        <!-- 系统配置 -->
+        <View android:layout_width="match_parent" android:layout_height="1dp"
+            android:background="#DDDDDD" android:layout_marginTop="20dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="③ 系统配置（探测）"
+            android:textSize="16sp" android:textStyle="bold" android:textColor="#222222"
+            android:layout_marginTop="16dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnQueryConfig"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="读取开机图片配置" android:layout_marginTop="8dp" />
+
+        <!-- 日志 -->
+        <View android:layout_width="match_parent" android:layout_height="1dp"
+            android:background="#DDDDDD" android:layout_marginTop="20dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="执行日志"
+            android:textSize="16sp" android:textStyle="bold" android:textColor="#222222"
+            android:layout_marginTop="16dp" />
+        <TextView android:id="@+id/tvLog"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:background="#1E1E1E"
+            android:textColor="#00FF00"
+            android:textSize="11sp"
+            android:fontFamily="monospace"
+            android:padding="10dp"
+            android:gravity="top|start"
+            android:layout_marginTop="8dp"
+            android:scrollbars="vertical" />
+
+    </LinearLayout>
+</ScrollView>

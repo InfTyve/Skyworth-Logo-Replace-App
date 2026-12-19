@@ -42,7 +42,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        boolean useDropdown = OverlayPreferenceSettings.isDropdownEnabled(requireContext());
+        setContentView(
+                useDropdown ? R.layout.activity_main_material : R.layout.activity_main,
+                rootKey);
 
         tvPrivTitle = findViewById(R.id.tvPrivTitle);
         tvPrivDetail = findViewById(R.id.tvPrivDetail);
