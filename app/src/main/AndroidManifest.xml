@@ -5,7 +5,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="BootTool"
+        android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/TyTheme">
 
