@@ -1,4 +1,4 @@
-name: Build APK For Main
+name: Build To APK
 
 on:
   workflow_dispatch:
