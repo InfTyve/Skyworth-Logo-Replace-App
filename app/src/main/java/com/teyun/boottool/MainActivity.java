@@ -191,18 +191,35 @@ public class MainActivity extends Activity {
         }
         new Thread(() -> {
             try {
-                log("正在处理图片（" + profile.logoWidth + "x" + profile.logoHeight + "）…");
-                BootImageReplacer.Prepared p = BootImageReplacer.prepare(this, pickedImageUri, profile);
-                log("图片已处理: " + p.describe);
-                String src = BootImageReplacer.writeTemp(this, p.bytes, p.ext);
-                String cmd = BootImageReplacer.buildWriteCommand(src, p.targetPath);
-                PrivilegeManager.ExecResult r = priv.exec(cmd);
-                log("写入结果: " + r);
-                // 尽力登记 provider 配置（第三方签名可能被拒，不影响图片文件本身）
-                log("尝试登记系统配置 SKY_CFG_TV_BOOT_PICTURE_PATH…");
-                PrivilegeManager.ExecResult cfg = priv.exec(ProviderHelper.buildSetCommand(p.targetPath));
-                log("配置登记: " + cfg);
-                toast(r.success ? "开机图片已写入，重启生效" : "写入失败，见日志");
+                // 忠实复刻工厂菜单：把裸RGB原样写到一个固定路径，再交给 framework 的 native 层
+                // 工厂菜单: SystemSetting.setBootPicPath(U盘路径 + "/bootup_logo.raw")
+                final String targetRaw = "/data/local/" + profile.usbLogoFileName;
+
+                log("读取图片原始字节（不解包、不转换）…");
+                byte[] raw = BootImageReplacer.readRawBytes(this, pickedImageUri);
+                log("已读取 " + raw.length + " 字节，规格 " + profile.logoWidth + "x" + profile.logoHeight
+                        + "x3=" + (profile.logoWidth * profile.logoHeight * 3));
+                if (raw.length != profile.logoWidth * profile.logoHeight * 3) {
+                    log("⚠ 字节数与裸RGB规格不符；若这是标准JPG/PNG，工厂菜单通道可能不接受，请改用raw打包工具转换");
+                }
+
+                // 原样写到固定路径（root 复制）
+                String src = BootImageReplacer.writeTemp(this, raw, ".raw");
+                PrivilegeManager.ExecResult r = priv.exec(
+                        "mkdir -p /data/local && cp -f " + src + " " + targetRaw
+                                + " && chmod 644 " + targetRaw
+                                + " && sync && echo WROTE " + targetRaw);
+                log("写入 " + targetRaw + ": " + r);
+                if (!r.success) {
+                    toast("写入失败，见日志");
+                    return;
+                }
+
+                // 调 framework，与工厂菜单完全同一条路
+                log("调用 framework setBootPicPath(" + targetRaw + ") …");
+                FrameworkLogoSetter.Result fr = FrameworkLogoSetter.setBootPicPath(targetRaw);
+                log("framework 返回: " + fr);
+                toast(fr.ok ? "已调用系统接口替换开机图片，重启生效" : "framework 调用失败，见日志");
             } catch (Exception e) {
                 log("✗ 处理失败: " + e.getMessage());
             }

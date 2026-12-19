@@ -49,7 +49,7 @@ public class BootImageReplacer {
      * - 否则按标准图片解码 -> 缩放到 w*h -> JPEG，目标 .jpg
      */
     public static Prepared prepare(Context ctx, Uri uri, DeviceProfile profile) throws Exception {
-        byte[] input = readAll(ctx, uri);
+        byte[] input = readRawBytes(ctx, uri);
 
         // 判定裸RGB：文件大小恰好等于 w*h*3，且头部不是任何已知图片magic
         int rawSize = profile.logoWidth * profile.logoHeight * 3;
@@ -96,7 +96,8 @@ public class BootImageReplacer {
         return "ls -l " + LOGO_PATH + " 2>/dev/null || echo NO_LOGO";
     }
 
-    private static byte[] readAll(Context ctx, Uri uri) throws Exception {
+    /** 原样读取 Uri 指向的文件字节（不解包、不转换），供工厂菜单通道使用。 */
+    public static byte[] readRawBytes(Context ctx, Uri uri) throws Exception {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         try (InputStream is = UriUtil.open(ctx, uri)) {
             byte[] buf = new byte[16384];
