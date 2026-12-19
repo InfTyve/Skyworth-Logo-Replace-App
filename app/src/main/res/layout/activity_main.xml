@@ -97,6 +97,11 @@
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:text="替换开机图片" />
         </LinearLayout>
+        <TextView android:id="@+id/tvPickedImage"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="已选图片：未选择"
+            android:textSize="12sp" android:textColor="#C62828"
+            android:layout_marginTop="6dp" />
 
         <!-- 开机动画 -->
         <View android:layout_width="match_parent" android:layout_height="1dp"
@@ -120,6 +125,11 @@
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:text="卸载恢复" />
         </LinearLayout>
+        <TextView android:id="@+id/tvPickedAnim"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="已选动画：未选择"
+            android:textSize="12sp" android:textColor="#C62828"
+            android:layout_marginTop="6dp" />
 
         <!-- 系统配置 -->
         <View android:layout_width="match_parent" android:layout_height="1dp"

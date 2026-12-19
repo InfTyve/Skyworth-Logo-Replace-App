@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
 
     private PrivilegeManager priv;
     private DeviceProfile profile;
-    private TextView tvPrivTitle, tvPrivDetail, tvLog, tvDevice;
+    private TextView tvPrivTitle, tvPrivDetail, tvLog, tvDevice, tvPickedImage, tvPickedAnim;
     private Uri pickedImageUri;
     private Uri pickedAnimUri;
     private final SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
@@ -69,6 +69,8 @@ public class MainActivity extends Activity {
         findViewById(R.id.btnCycleChip).setOnClickListener(v -> showChipPicker());
 
         tvDevice = findViewById(R.id.tvDevice);
+        tvPickedImage = findViewById(R.id.tvPickedImage);
+        tvPickedAnim = findViewById(R.id.tvPickedAnim);
         updateDeviceView();
         detect();
     }
@@ -164,12 +166,17 @@ public class MainActivity extends Activity {
         String path = data.getStringExtra(FilePickerActivity.EXTRA_RESULT_PATH);
         if (path == null || path.isEmpty()) return;
         Uri uri = Uri.fromFile(new java.io.File(path));
+        String name = new java.io.File(path).getName();
         if (req == REQ_IMAGE) {
             pickedImageUri = uri;
+            if (tvPickedImage != null) tvPickedImage.setText("已选图片：" + name + "  ✓");
             log("已选开机图片: " + path);
+            toast("已选择图片：" + name);
         } else if (req == REQ_ANIM) {
             pickedAnimUri = uri;
+            if (tvPickedAnim != null) tvPickedAnim.setText("已选动画：" + name + "  ✓");
             log("已选动画包: " + path);
+            toast("已选择动画包：" + name);
         }
     }
 
