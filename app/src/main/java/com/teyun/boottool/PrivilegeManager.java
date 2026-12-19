@@ -29,11 +29,23 @@ public class PrivilegeManager {
     public enum Mode { NONE, SHIZUKU, MAGISK }
 
     private final Context ctx;
+    // 静态共享：MainActivity 检测一次，FilePickerActivity 等其他 Activity 直接复用
+    private static volatile Mode sMode = Mode.NONE;
+    private static volatile String sDetail = "";
     private volatile Mode mode = Mode.NONE;
     private volatile String detail = "";
 
     public PrivilegeManager(Context ctx) {
+        this(ctx, true);
+    }
+
+    /** sharedState=true 时沿用全局授权状态（避免每个 Activity 重复探测）。 */
+    public PrivilegeManager(Context ctx, boolean sharedState) {
         this.ctx = ctx.getApplicationContext();
+        if (sharedState) {
+            this.mode = sMode;
+            this.detail = sDetail;
+        }
         try {
             Shell.enableVerboseLogging = BuildConfig.DEBUG_LOG;
             Shell.setDefaultBuilder(Shell.Builder.create()
@@ -94,6 +106,8 @@ public class PrivilegeManager {
 
             mode = found;
             detail = sb.toString();
+            sMode = found;      // 同步到全局，供其他 Activity 复用
+            sDetail = detail;
             if (cb != null) cb.onDetected(found, detail);
         }, "priv-detect").start();
     }

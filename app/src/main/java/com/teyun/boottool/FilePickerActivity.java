@@ -1,17 +1,15 @@
 package com.teyun.boottool;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
-import android.os.Environment;
-import android.view.View;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -20,12 +18,13 @@ import java.util.List;
 /**
  * 自建文件浏览器（设备无系统文件选择器时用）。
  *
+ * 目录读取走 root shell（PrivilegeManager），规避 TV 上普通 App 进程
+ * 因 SELinux 无法读 /storage/emulated/0、U盘 等目录的问题。
+ *
  * 用法：
  *  startActivityForResult(new Intent(this, FilePickerActivity.class)
  *      .putExtra("ext", new String[]{".jpg", ".raw"}), REQ);
  *  返回 data.getStringExtra("path") 为选中文件绝对路径。
- *
- * 支持：目录上下导航、按扩展名过滤、显示"上一级"、遥控器焦点高亮。
  */
 public class FilePickerActivity extends Activity {
 
@@ -34,11 +33,12 @@ public class FilePickerActivity extends Activity {
 
     private ListView listView;
     private TextView tvPath;
-    private Button btnUp;
+    private PrivilegeManager priv;
     private ArrayAdapter<String> adapter;
-    private File currentDir;
-    private String[] allowedExt;      // null = 全部
-    private final List<File> entries = new ArrayList<>();
+    private String currentDir;
+    private String[] allowedExt;
+    private final List<String> entries = new ArrayList<>();     // 绝对路径
+    private final List<Boolean> dirFlags = new ArrayList<>();   // 是否目录
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,123 +47,144 @@ public class FilePickerActivity extends Activity {
 
         String[] exts = getIntent().getStringArrayExtra(EXTRA_EXT);
         allowedExt = (exts == null || exts.length == 0) ? null : exts;
+        priv = new PrivilegeManager(this);   // 复用 MainActivity 已检测的授权状态
 
-        // 纯代码构建 UI，避免依赖布局资源
         listView = new ListView(this);
         tvPath = new TextView(this);
         tvPath.setPadding(16, 16, 16, 8);
         tvPath.setTextSize(14);
         tvPath.setTextColor(0xFF333333);
 
-        btnUp = new Button(this);
+        Button btnUp = new Button(this);
         btnUp.setText("↑ 上一级");
         btnUp.setOnClickListener(v -> goUp());
 
-        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
-        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFFF5F6F8);
         root.addView(tvPath);
         root.addView(btnUp);
-        root.addView(listView, new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(listView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
 
-        adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, new ArrayList<String>()) {
-            @Override
-            public boolean isEnabled(int position) {
-                return true;   // 目录也可"选中"（进入）
-            }
-        };
+        adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, new ArrayList<String>());
         listView.setAdapter(adapter);
         listView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
         listView.setOnItemClickListener((parent, view, position, id) -> onItemClick(position));
 
-        File start = pickStartDir();
-        enterDir(start);
+        enterDir(findStartDir());
     }
 
-    private File pickStartDir() {
-        // 优先外置存储根目录，其次 /sdcard，再 /storage/emulated/0，最后 /
-        File ext = Environment.getExternalStorageDirectory();
-        if (ext != null && ext.isDirectory()) return ext;
-        File[] candidates = {new File("/sdcard"), new File("/storage/emulated/0"),
-                new File("/mnt/usb"), new File("/mnt"), new File("/")};
-        for (File f : candidates) if (f.isDirectory()) return f;
-        return new File("/");
+    /** 探测一个可读的起始目录：内置存储 / U盘 优先。 */
+    private String findStartDir() {
+        String[] candidates = {
+                "/storage/emulated/0", "/sdcard", "/mnt/usb", "/mnt",
+                "/storage", "/"
+        };
+        for (String d : candidates) {
+            PrivilegeManager.ExecResult r = priv.exec("ls -1 '" + d + "' >/dev/null 2>&1 && echo OK");
+            if (r.success && r.output.contains("OK")) return d;
+        }
+        return "/";
     }
 
     private void goUp() {
         if (currentDir == null) return;
-        File parent = currentDir.getParentFile();
-        enterDir(parent != null ? parent : currentDir);
+        int i = currentDir.lastIndexOf('/');
+        String parent = i <= 0 ? "/" : currentDir.substring(0, i);
+        enterDir(parent.equals(currentDir) ? "/" : parent);
     }
 
-    private void enterDir(File dir) {
-        if (dir == null || !dir.isDirectory() || !dir.canRead()) {
-            Toast.makeText(this, "无法读取目录: " + dir, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        currentDir = dir;
-        tvPath.setText("当前: " + dir.getAbsolutePath());
-
-        File[] files = dir.listFiles();
-        entries.clear();
-        List<String> labels = new ArrayList<>();
-
-        if (files != null) {
-            Arrays.sort(files, new Comparator<File>() {
-                @Override
-                public int compare(File a, File b) {
-                    if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
-                    return a.getName().compareToIgnoreCase(b.getName());
+    /** 用 root shell 列目录。ls -1F：目录带 / 后缀，可执行文件带 *，链接带 @。 */
+    private void enterDir(final String dir) {
+        new Thread(() -> {
+            final PrivilegeManager.ExecResult r = priv.exec(
+                    "ls -1F '" + dir + "' 2>&1");
+            runOnUiThread(() -> {
+                if (!r.success || r.output.contains("No such file") || r.output.contains("Permission denied")) {
+                    Toast.makeText(this, "无法读取目录: " + dir, Toast.LENGTH_SHORT).show();
+                    return;
                 }
+                currentDir = dir;
+                tvPath.setText("当前: " + dir);
+
+                entries.clear();
+                dirFlags.clear();
+                List<String> names = new ArrayList<>();
+                String[] lines = r.output.split("\\n");
+                for (String line : lines) {
+                    if (line == null || line.isEmpty()) continue;
+                    boolean isDir = line.endsWith("/");
+                    String name = line;
+                    if (isDir || line.endsWith("*") || line.endsWith("@")) {
+                        name = line.substring(0, line.length() - 1);
+                    }
+                    if (isDir) {
+                        entries.add(join(dir, name));
+                        dirFlags.add(true);
+                        names.add("[目录] " + name + "/");
+                    } else if (accept(name)) {
+                        entries.add(join(dir, name));
+                        dirFlags.add(false);
+                        names.add("[文件] " + name);
+                    }
+                }
+                // 目录在前、文件在后，各自按名称排序
+                List<Integer> idx = new ArrayList<>();
+                for (int i = 0; i < names.size(); i++) idx.add(i);
+                idx.sort(new Comparator<Integer>() {
+                    @Override
+                    public int compare(Integer a, Integer b) {
+                        boolean da = dirFlags.get(a), db = dirFlags.get(b);
+                        if (da != db) return da ? -1 : 1;
+                        return names.get(a).compareToIgnoreCase(names.get(b));
+                    }
+                });
+                List<String> sortedLabels = new ArrayList<>();
+                List<String> sortedEntries = new ArrayList<>();
+                List<Boolean> sortedDirs = new ArrayList<>();
+                for (int i : idx) {
+                    sortedLabels.add(names.get(i));
+                    sortedEntries.add(entries.get(i));
+                    sortedDirs.add(dirFlags.get(i));
+                }
+                entries.clear(); entries.addAll(sortedEntries);
+                dirFlags.clear(); dirFlags.addAll(sortedDirs);
+                adapter.clear();
+                adapter.addAll(sortedLabels);
+                adapter.notifyDataSetChanged();
             });
-            for (File f : files) {
-                if (f.isDirectory()) {
-                    entries.add(f);
-                    labels.add("[目录] " + f.getName() + "/");
-                } else if (accept(f.getName())) {
-                    entries.add(f);
-                    labels.add("[文件] " + f.getName() + "  (" + humanSize(f.length()) + ")");
-                }
-            }
-        }
-        adapter.clear();
-        adapter.addAll(labels);
-        adapter.notifyDataSetChanged();
+        }, "picker-list").start();
+    }
+
+    private String join(String dir, String name) {
+        return dir.endsWith("/") ? dir + name : dir + "/" + name;
     }
 
     private boolean accept(String name) {
         if (allowedExt == null) return true;
         String lower = name.toLowerCase();
-        for (String e : allowedExt) {
-            if (lower.endsWith(e.toLowerCase())) return true;
-        }
+        for (String e : allowedExt) if (lower.endsWith(e.toLowerCase())) return true;
         return false;
     }
 
     private void onItemClick(int position) {
         if (position < 0 || position >= entries.size()) return;
-        File f = entries.get(position);
-        if (f.isDirectory()) {
-            enterDir(f);
+        String path = entries.get(position);
+        if (dirFlags.get(position)) {
+            enterDir(path);
         } else {
-            android.content.Intent data = new android.content.Intent();
-            data.putExtra(EXTRA_RESULT_PATH, f.getAbsolutePath());
+            Intent data = new Intent();
+            data.putExtra(EXTRA_RESULT_PATH, path);
             setResult(RESULT_OK, data);
             finish();
         }
     }
 
-    private static String humanSize(long bytes) {
-        if (bytes < 1024) return bytes + "B";
-        if (bytes < 1024 * 1024) return (bytes / 1024) + "KB";
-        return String.format(java.util.Locale.getDefault(), "%.1fMB", bytes / 1024.0 / 1024.0);
-    }
-
     @Override
     public void onBackPressed() {
-        if (currentDir != null && currentDir.getParentFile() != null) {
+        if (currentDir != null && !"/".equals(currentDir)) {
             goUp();
         } else {
             super.onBackPressed();
