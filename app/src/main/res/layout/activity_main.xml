@@ -66,12 +66,12 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginTop="10dp">
-            <Button android:id="@+id/btnDetect"
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnDetect"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="重新检测授权" />
-            <Button android:id="@+id/btnShizukuAuth"
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnShizukuAuth"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -90,10 +90,10 @@
             android:textSize="12sp" android:textColor="#888888" android:layout_marginTop="2dp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:layout_marginTop="8dp">
-            <Button android:id="@+id/btnPickImage"
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnPickImage"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:text="选择图片" />
-            <Button android:id="@+id/btnApplyImage"
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnApplyImage"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:text="替换开机图片" />
         </LinearLayout>
@@ -110,13 +110,13 @@
             android:textSize="12sp" android:textColor="#888888" android:layout_marginTop="2dp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:layout_marginTop="8dp">
-            <Button android:id="@+id/btnPickAnim"
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnPickAnim"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:text="选择动画包" />
-            <Button android:id="@+id/btnApplyAnim"
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnApplyAnim"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:text="安装动画模块" />
-            <Button android:id="@+id/btnRemoveAnim"
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnRemoveAnim"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:text="卸载恢复" />
         </LinearLayout>
@@ -128,7 +128,7 @@
             android:text="③ 系统配置（探测）"
             android:textSize="16sp" android:textStyle="bold" android:textColor="#222222"
             android:layout_marginTop="16dp" />
-        <Button android:id="@+id/btnQueryConfig"
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnQueryConfig"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="读取开机图片配置" android:layout_marginTop="8dp" />
 
