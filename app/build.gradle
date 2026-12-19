@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.example.boottool'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.example.boottool"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        debug {
+            // 使用默认 debug 签名
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // release 精简版：关闭日志；用 debug 签名方便工厂调试直接安装
+            buildConfigField "boolean", "DEBUG_LOG", "false"
+            signingConfig signingConfigs.debug
+        }
+        debug {
+            debuggable true
+            buildConfigField "boolean", "DEBUG_LOG", "true"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
+
+    // Shizuku：root 模式运行，用于开机图片替换
+    implementation 'dev.rikka.shizuku:api:12.1.0'
+    implementation 'dev.rikka.shizuku:provider:12.1.0'
+
+    // libsu：Magisk root 通道，用于生成 systemless 模块 + 图片替换
+    implementation 'com.github.topjohnwu.libsu:core:5.2.1'
+}
