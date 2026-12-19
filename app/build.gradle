@@ -64,4 +64,7 @@ dependencies {
 
     // libsu：Magisk root 通道，用于生成 systemless 模块 + 图片替换
     implementation 'com.github.topjohnwu.libsu:core:5.2.1'
+
+    // 绕过 Android 9+ hidden API 限制，才能反射调用 SkyTv.jar 里的系统接口
+    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:4.3'
 }
