@@ -65,7 +65,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TySystemServices-${{ inputs.build_type }}
+          name: BootLogoReplace-${{ inputs.build_type }}
           path: app/build/outputs/apk/${{ inputs.build_type }}/*.apk
           if-no-files-found: error
 

@@ -55,36 +55,52 @@ public class DeviceProfile {
     }
 
     public static DeviceProfile detect() {
+        // 与 com.coocaa.factory 保持一致：芯片型号优先 ro.base.skymodel，回退 ro.build.skymodel
         String product = safeGet("ro.build.product");
-        String skymodel = safeGet("ro.build.skymodel");
-        Chip chip = Chip.UNKNOWN;
-        boolean raw = false;
-        String usbName = "bootlogo.jpg";
+        String skymodel = safeGet("ro.base.skymodel");
+        if (isBlank(skymodel)) skymodel = safeGet("ro.build.skymodel");
+        String model = safeGet("ro.build.model");
 
+        Chip chip = Chip.UNKNOWN;
         String p = product.toLowerCase();
-        if (p.contains("rtd")) {
+        String s = skymodel.toLowerCase();
+        String m = model.toLowerCase();
+
+        // 依据 factory APK 里真实出现的取值判断：
+        //  RTD: product=rtd2851d / rtk2885n
+        //  AML: product=T963 / skymodel含aml / 模型含meson
+        //  HISI: product=Hi3751V560 / 含hi37
+        //  MSTAR: 含mstar / mst / 常见MStar型号
+        //  MTK: product含mt / mt6 / mt9
+        if (p.contains("rtd") || p.contains("rtk") || p.contains("realtek")) {
             chip = Chip.RTD;
-            raw = true;
-            usbName = "bootup_logo.raw";
-        } else if (p.contains("mt") || p.contains("mtk")) {
-            chip = Chip.MTK;
-        } else if (p.contains("aml") || p.contains("meson")) {
+        } else if (p.equals("t963") || s.contains("aml") || s.contains("meson")
+                || p.contains("aml") || m.contains("meson")) {
             chip = Chip.AML;
-        } else if (p.contains("hisi") || p.contains("hi37")) {
+        } else if (p.startsWith("hi37") || p.contains("hisi") || s.contains("hisi")) {
             chip = Chip.HISI;
-        } else if (p.contains("mstar") || p.contains("mst")) {
+        } else if (p.contains("mstar") || p.startsWith("mst") || s.contains("mstar")) {
             chip = Chip.MSTAR;
+        } else if (p.startsWith("mt") || s.startsWith("mt") || p.contains("mtk")) {
+            chip = Chip.MTK;
         }
 
-        // 9H01J 机型动画走 /oem/media，单独标记在 skymodel
+        boolean raw = chip == Chip.RTD;
+        String usbName = raw ? "bootup_logo.raw" : "bootlogo.jpg";
         return new DeviceProfile(chip, product, skymodel, usbName, raw, 1920, 1080);
+    }
+
+    private static boolean isBlank(String x) {
+        return x == null || x.isEmpty() || "null".equalsIgnoreCase(x);
     }
 
     /** 手动指定芯片（当自动检测不准时），保留检测到的机型串。 */
     public static DeviceProfile forChip(Chip chip) {
         boolean raw = chip == Chip.RTD;
         String usbName = raw ? "bootup_logo.raw" : "bootlogo.jpg";
-        return new DeviceProfile(chip, safeGet("ro.build.product"), safeGet("ro.build.skymodel"),
+        String skymodel = safeGet("ro.base.skymodel");
+        if (isBlank(skymodel)) skymodel = safeGet("ro.build.skymodel");
+        return new DeviceProfile(chip, safeGet("ro.build.product"), skymodel,
                 usbName, raw, 1920, 1080);
     }
 
