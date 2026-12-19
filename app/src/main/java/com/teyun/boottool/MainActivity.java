@@ -140,27 +140,36 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** 用自建文件浏览器选文件（设备无系统文件选择器）。 */
     private void pick(int req) {
-        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-        i.setType("*/*");
-        i.addCategory(Intent.CATEGORY_OPENABLE);
+        Intent i = new Intent(this, FilePickerActivity.class);
+        if (req == REQ_IMAGE) {
+            // 开机图片：裸RGB(.raw) 或 标准图片
+            i.putExtra(FilePickerActivity.EXTRA_EXT,
+                    new String[]{".raw", ".jpg", ".jpeg", ".png", ".bmp"});
+        } else if (req == REQ_ANIM) {
+            i.putExtra(FilePickerActivity.EXTRA_EXT, new String[]{".zip"});
+        }
         try {
-            startActivityForResult(Intent.createChooser(i, "选择文件"), req);
+            startActivityForResult(i, req);
         } catch (Exception e) {
-            log("打开文件选择器失败: " + e.getMessage());
+            log("打开文件浏览器失败: " + e.getMessage());
         }
     }
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (res != RESULT_OK || data == null || data.getData() == null) return;
+        if (res != RESULT_OK || data == null) return;
+        String path = data.getStringExtra(FilePickerActivity.EXTRA_RESULT_PATH);
+        if (path == null || path.isEmpty()) return;
+        Uri uri = Uri.fromFile(new java.io.File(path));
         if (req == REQ_IMAGE) {
-            pickedImageUri = data.getData();
-            log("已选开机图片: " + pickedImageUri);
+            pickedImageUri = uri;
+            log("已选开机图片: " + path);
         } else if (req == REQ_ANIM) {
-            pickedAnimUri = data.getData();
-            log("已选动画包: " + pickedAnimUri);
+            pickedAnimUri = uri;
+            log("已选动画包: " + path);
         }
     }
 

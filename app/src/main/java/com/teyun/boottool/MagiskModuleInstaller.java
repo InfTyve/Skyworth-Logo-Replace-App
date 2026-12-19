@@ -42,8 +42,7 @@ public class MagiskModuleInstaller {
     /** 读取并校验 bootanimation.zip，写到 App 私有临时文件，返回路径。 */
     public static String stageZip(Context ctx, Uri zipUri) throws Exception {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        try (InputStream is = ctx.getContentResolver().openInputStream(zipUri)) {
-            if (is == null) throw new Exception("无法打开动画包");
+        try (InputStream is = UriUtil.open(ctx, zipUri)) {
             byte[] buf = new byte[16384];
             int n;
             while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);

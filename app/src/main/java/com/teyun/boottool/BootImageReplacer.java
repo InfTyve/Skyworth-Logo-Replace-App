@@ -98,8 +98,7 @@ public class BootImageReplacer {
 
     private static byte[] readAll(Context ctx, Uri uri) throws Exception {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        try (InputStream is = ctx.getContentResolver().openInputStream(uri)) {
-            if (is == null) throw new Exception("无法打开: " + uri);
+        try (InputStream is = UriUtil.open(ctx, uri)) {
             byte[] buf = new byte[16384];
             int n;
             while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
