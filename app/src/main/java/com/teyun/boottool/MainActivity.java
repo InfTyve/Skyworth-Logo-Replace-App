@@ -42,7 +42,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        boolean useMd3 = getResources().getBoolean(R.bool.md3);
+        if (useMd3) {
+            setContentView(R.layout.activity_main_material);
+        } else {
+            setContentView(R.layout.activity_main);
+        }
 
         tvPrivTitle = findViewById(R.id.tvPrivTitle);
         tvPrivDetail = findViewById(R.id.tvPrivDetail);
