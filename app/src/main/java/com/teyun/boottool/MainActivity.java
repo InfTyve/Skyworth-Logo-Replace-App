@@ -42,10 +42,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // boolean useDropdown = OverlayPreferenceSettings.isDropdownEnabled(this);
-        //setContentView(
-        //        useDropdown ? R.layout.activity_main_material : R.layout.activity_main,
-        //        rootKey);
         setContentView(R.layout.activity_main);
 
         tvPrivTitle = findViewById(R.id.tvPrivTitle);
@@ -191,9 +187,12 @@ public class MainActivity extends Activity {
         }
         new Thread(() -> {
             try {
-                // 忠实复刻工厂菜单：把裸RGB原样写到一个固定路径，再交给 framework 的 native 层
-                // 工厂菜单: SystemSetting.setBootPicPath(U盘路径 + "/bootup_logo.raw")
-                final String targetRaw = "/data/local/" + profile.usbLogoFileName;
+                // 忠实复刻工厂菜单：把裸RGB写到 U 盘根目录（tvservice 一定能读），
+                // 找不到 U 盘再回退 /data/local。工厂菜单就是 setBootPicPath(U盘路径 + "/bootup_logo.raw")
+                String usb = BootImageReplacer.findUsbDir(priv);
+                final String targetRaw = (usb != null ? usb : "/data/local")
+                        + "/" + profile.usbLogoFileName;
+                log("目标路径: " + targetRaw + (usb != null ? " (U盘)" : " (回退，无U盘)"));
 
                 log("读取图片原始字节（不解包、不转换）…");
                 byte[] raw = BootImageReplacer.readRawBytes(this, pickedImageUri);
@@ -205,9 +204,10 @@ public class MainActivity extends Activity {
 
                 // 原样写到固定路径（root 复制）
                 String src = BootImageReplacer.writeTemp(this, raw, ".raw");
+                String targetDir = targetRaw.substring(0, targetRaw.lastIndexOf('/'));
                 PrivilegeManager.ExecResult r = priv.exec(
-                        "mkdir -p /data/local && cp -f " + src + " " + targetRaw
-                                + " && chmod 644 " + targetRaw
+                        "mkdir -p '" + targetDir + "' && cp -f '" + src + "' '" + targetRaw + "'"
+                                + " && chmod 644 '" + targetRaw + "'"
                                 + " && sync && echo WROTE " + targetRaw);
                 log("写入 " + targetRaw + ": " + r);
                 if (!r.success) {

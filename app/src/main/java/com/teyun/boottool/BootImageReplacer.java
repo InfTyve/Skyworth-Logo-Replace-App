@@ -96,6 +96,24 @@ public class BootImageReplacer {
         return "ls -l " + LOGO_PATH + " 2>/dev/null || echo NO_LOGO";
     }
 
+    /**
+     * 探测 U 盘挂载目录（贴合工厂菜单 getExternalDiskInfo()）。
+     * 工厂菜单把 bootup_logo.raw 放 U 盘根目录，tvservice 进程一定能读；
+     * 返回第一个存在的候选目录，找不到返回 null。
+     */
+    public static String findUsbDir(PrivilegeManager priv) {
+        String[] candidates = {
+                "/mnt/usb/sda1", "/mnt/usb/sda", "/mnt/usb/sdd1", "/mnt/usb",
+                "/mnt/sda1", "/mnt/external_sd", "/storage/usbcard1",
+                "/mnt/mmcblk1p1", "/storage/emulated/0"
+        };
+        for (String dir : candidates) {
+            PrivilegeManager.ExecResult r = priv.exec("test -d '" + dir + "' && echo YES || echo NO");
+            if (r.success && r.output.contains("YES")) return dir;
+        }
+        return null;
+    }
+
     /** 原样读取 Uri 指向的文件字节（不解包、不转换），供工厂菜单通道使用。 */
     public static byte[] readRawBytes(Context ctx, Uri uri) throws Exception {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
