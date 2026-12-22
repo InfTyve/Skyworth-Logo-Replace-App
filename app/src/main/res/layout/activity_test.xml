@@ -7,6 +7,6 @@
     android:layout_height="match_parent">
     <Switch
         android:id="@+id/main_qh"
-        android:text="TestActivity" />
+        android:text="@string/test_activity_label" />
 
 </ScrollView>

@@ -1,4 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LogoReplace</string>
+
+    <!-- 主界面 -->
+    <string name="main_title">LogoReplace 创维Logo开机定制</string>
+    <string name="main_subtitle">替换开机图片 / 开机动画 / 系统配置</string>
+    <string name="device_profile_detecting">设备画像：检测中…</string>
+    <string name="chip_picker_title">选择芯片画像</string>
+    <string name="priv_status_detecting">授权状态：检测中…</string>
+    <string name="btn_detect">重新检测授权</string>
+    <string name="btn_request_shizuku">请求 Shizuku</string>
+
+    <string name="section_image_title">① 开机图片（Shizuku root / Magisk 均可）</string>
+    <string name="section_image_desc">选择 1920x1080 的图片或 bootup_logo.raw，将写入 /data/local/logo.jpg</string>
+    <string name="btn_pick_image">选择图片</string>
+    <string name="btn_apply_image">替换开机图片</string>
+    <string name="picked_image_none">已选图片：未选择</string>
+
+    <string name="section_anim_title">② 开机动画（仅 Magisk，systemless 模块）</string>
+    <string name="section_anim_desc">选择 bootanimation.zip，生成 Magisk 模块覆盖 /system/media，重启生效；不动真实 system 分区</string>
+    <string name="btn_pick_anim">选择动画包</string>
+    <string name="btn_apply_anim">安装动画模块</string>
+    <string name="btn_remove_anim">卸载恢复</string>
+    <string name="picked_anim_none">已选动画：未选择</string>
+
+    <string name="section_config_title">③ 系统配置（探测）</string>
+    <string name="btn_query_config">读取开机图片配置</string>
+    <string name="section_log_title">执行日志</string>
+
+    <!-- 文件选择 -->
+    <string name="file_picker_title">选择文件</string>
+    <string name="btn_up">↑ 上一级</string>
+    <string name="toast_dir_read_failed">无法读取目录: %1$s</string>
+    <string name="path_current">当前: %1$s</string>
+    <string name="entry_dir_format">[目录] %1$s/</string>
+    <string name="entry_file_format">[文件] %1$s</string>
+
+    <!-- 测试布局 -->
+    <string name="test_activity_label">TestActivity</string>
+
+    <!-- MainActivity 状态与提示 -->
+    <string name="log_shizuku_perm_callback">Shizuku 权限回调: %1$s</string>
+    <string name="perm_granted">已授权</string>
+    <string name="perm_denied">被拒绝</string>
+    <string name="device_profile_format">设备画像：%1$s</string>
+    <string name="chip_picker_item_format">%1$s — %2$s</string>
+    <string name="dialog_cancel">取消</string>
+    <string name="log_chip_switched">已切换芯片画像: %1$s</string>
+    <string name="log_detect_start">&gt;&gt;&gt; 检测授权通道…</string>
+    <string name="priv_mode_shizuku">Shizuku (root 模式) ✅</string>
+    <string name="priv_mode_magisk">Magisk / root ✅</string>
+    <string name="priv_mode_none">未检测到可用 root ❌</string>
+    <string name="priv_status_format">授权状态：%1$s</string>
+    <string name="log_auth_result">授权结果: %1$s\n%2$s</string>
+    <string name="log_shizuku_not_running">Shizuku 未运行，请先启动 Shizuku App 并以 root 模式启动服务。</string>
+    <string name="toast_start_shizuku_root">请先以 root 模式启动 Shizuku</string>
+    <string name="log_shizuku_granted_uid">Shizuku 已授权, uid=%1$d</string>
+    <string name="log_request_shizuku_error">请求 Shizuku 异常: %1$s</string>
+    <string name="log_open_picker_failed">打开文件浏览器失败: %1$s</string>
+    <string name="picked_image_format">已选图片：%1$s  ✓</string>
+    <string name="picked_anim_format">已选动画：%1$s  ✓</string>
+    <string name="log_picked_image">已选开机图片: %1$s</string>
+    <string name="log_picked_anim">已选动画包: %1$s</string>
+    <string name="toast_picked_image">已选择图片：%1$s</string>
+    <string name="toast_picked_anim">已选择动画包：%1$s</string>
+    <string name="log_no_root_image">✗ 无 root 权限。开机图片需 Shizuku(root 模式) 或 Magisk。</string>
+    <string name="log_pick_image_first">✗ 请先选择图片。</string>
+    <string name="log_aml_channel">芯片=%1$s，走晶晨 JPEG→framework 通道</string>
+    <string name="log_decoding_jpeg">解码标准图片并缩放为 %1$dx%2$d JPEG…</string>
+    <string name="log_image_prepared">图片已准备: %1$s</string>
+    <string name="log_write_target">写入 %1$s: %2$s</string>
+    <string name="toast_write_failed">写入失败，见日志</string>
+    <string name="log_call_set_boot_pic">调用 framework setBootPicPath(%1$s) …</string>
+    <string name="log_framework_result">framework 返回: %1$s</string>
+    <string name="toast_aml_success">已调用系统接口替换开机Logo(写入logo分区)，重启生效</string>
+    <string name="toast_framework_failed">framework 调用失败，见日志</string>
+    <string name="log_target_path">目标路径: %1$s %2$s</string>
+    <string name="target_usb_suffix">(U盘)</string>
+    <string name="target_fallback_suffix">(回退，无U盘)</string>
+    <string name="log_read_raw">读取图片原始字节（不解包、不转换）…</string>
+    <string name="log_raw_read">已读取 %1$d 字节，规格 %2$dx%3$dx3=%4$d</string>
+    <string name="log_raw_size_mismatch">⚠ 字节数与裸RGB规格不符；若这是标准JPG/PNG，工厂菜单通道可能不接受，请改用raw打包工具转换</string>
+    <string name="toast_raw_success">已调用系统接口替换开机图片，重启生效</string>
+    <string name="log_process_failed">✗ 处理失败: %1$s</string>
+    <string name="log_anim_only_magisk">✗ 开机动画替换仅支持 Magisk 通道（systemless 模块，规避 dm-verity）。</string>
+    <string name="log_current_channel">  当前通道: %1$s。请安装 Magisk 后重试。</string>
+    <string name="log_pick_anim_first">✗ 请先选择 bootanimation.zip。</string>
+    <string name="log_verify_anim">正在校验 bootanimation.zip…</string>
+    <string name="log_anim_staged">动画包已暂存: %1$s</string>
+    <string name="log_module_install_result">模块安装结果: %1$s</string>
+    <string name="log_module_installed">✓ 模块已安装到 %1$s</string>
+    <string name="log_module_enable_hint">  请在 Magisk App 中确认模块启用，重启生效。</string>
+    <string name="log_override_paths_9h01j">  覆盖路径: /system/media, /factory/atv/media, /oem/media, /skyworth/media</string>
+    <string name="log_override_paths_default">  覆盖路径: /system/media, /factory/atv/media, /skyworth/media</string>
+    <string name="toast_anim_installed">动画模块已安装，重启生效</string>
+    <string name="toast_install_failed">安装失败，见日志</string>
+    <string name="log_install_failed">✗ 安装失败: %1$s</string>
+    <string name="log_no_root_remove">✗ 需要 root 权限。</string>
+    <string name="log_uninstall_result">卸载动画模块: %1$s</string>
+    <string name="toast_anim_removed">动画模块已卸载，重启恢复默认</string>
+    <string name="toast_uninstall_failed">卸载失败</string>
+    <string name="log_no_root_config">✗ 需要 root/shell 权限读取配置。</string>
+    <string name="log_config_result">读取配置结果: %1$s</string>
+    <string name="log_image_status">图片文件状态: %1$s</string>
 </resources>

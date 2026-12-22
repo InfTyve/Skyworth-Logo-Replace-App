@@ -34,7 +34,9 @@ public class MainActivity extends Activity {
     private final Shizuku.OnRequestPermissionResultListener shizukuPermListener =
             (requestCode, grantResult) -> {
                 if (requestCode == REQ_SHIZUKU) {
-                    log("Shizuku 权限回调: " + (grantResult == PackageManager.PERMISSION_GRANTED ? "已授权" : "被拒绝"));
+                    log(getString(R.string.log_shizuku_perm_callback,
+                            grantResult == PackageManager.PERMISSION_GRANTED
+                                    ? getString(R.string.perm_granted) : getString(R.string.perm_denied)));
                     detect();
                 }
             };
@@ -86,7 +88,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateDeviceView() {
-        if (tvDevice != null) tvDevice.setText("设备画像：" + profile.summary());
+        if (tvDevice != null) tvDevice.setText(getString(R.string.device_profile_format, profile.summary()));
     }
 
     /** 弹对话框选择芯片画像，应对自动检测不准的其他芯片设备。 */
@@ -94,52 +96,52 @@ public class MainActivity extends Activity {
         final DeviceProfile.Chip[] all = DeviceProfile.Chip.values();
         String[] labels = new String[all.length];
         for (int i = 0; i < all.length; i++) {
-            labels[i] = all[i].label + " — " + all[i].note;
+            labels[i] = getString(R.string.chip_picker_item_format, all[i].label, all[i].note);
         }
         int checked = profile.chip.ordinal();
         new android.app.AlertDialog.Builder(this)
-                .setTitle("选择芯片画像")
+                .setTitle(R.string.chip_picker_title)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     profile = DeviceProfile.forChip(all[which]);
                     updateDeviceView();
-                    log("已切换芯片画像: " + profile.chip.label);
+                    log(getString(R.string.log_chip_switched, profile.chip.label));
                     dialog.dismiss();
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(R.string.dialog_cancel, null)
                 .show();
     }
 
     private void detect() {
-        log(">>> 检测授权通道…");
-        tvPrivTitle.setText("授权状态：检测中…");
+        log(getString(R.string.log_detect_start));
+        tvPrivTitle.setText(R.string.priv_status_detecting);
         priv.detect((mode, detail) -> runOnUiThread(() -> {
             String name;
             switch (mode) {
-                case SHIZUKU: name = "Shizuku (root 模式) ✅"; break;
-                case MAGISK: name = "Magisk / root ✅"; break;
-                default: name = "未检测到可用 root ❌"; break;
+                case SHIZUKU: name = getString(R.string.priv_mode_shizuku); break;
+                case MAGISK: name = getString(R.string.priv_mode_magisk); break;
+                default: name = getString(R.string.priv_mode_none); break;
             }
-            tvPrivTitle.setText("授权状态：" + name);
+            tvPrivTitle.setText(getString(R.string.priv_status_format, name));
             tvPrivDetail.setText(detail.trim());
-            log("授权结果: " + name + "\n" + detail.trim());
+            log(getString(R.string.log_auth_result, name, detail.trim()));
         }));
     }
 
     private void requestShizuku() {
         try {
             if (!Shizuku.pingBinder()) {
-                log("Shizuku 未运行，请先启动 Shizuku App 并以 root 模式启动服务。");
-                toast("请先以 root 模式启动 Shizuku");
+                log(getString(R.string.log_shizuku_not_running));
+                toast(getString(R.string.toast_start_shizuku_root));
                 return;
             }
             if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-                log("Shizuku 已授权, uid=" + Shizuku.getUid());
+                log(getString(R.string.log_shizuku_granted_uid, Shizuku.getUid()));
                 detect();
             } else {
                 Shizuku.requestPermission(REQ_SHIZUKU);
             }
         } catch (Throwable t) {
-            log("请求 Shizuku 异常: " + t.getMessage());
+            log(getString(R.string.log_request_shizuku_error, t.getMessage()));
         }
     }
 
@@ -156,7 +158,7 @@ public class MainActivity extends Activity {
         try {
             startActivityForResult(i, req);
         } catch (Exception e) {
-            log("打开文件浏览器失败: " + e.getMessage());
+            log(getString(R.string.log_open_picker_failed, e.getMessage()));
         }
     }
 
@@ -170,24 +172,24 @@ public class MainActivity extends Activity {
         String name = new java.io.File(path).getName();
         if (req == REQ_IMAGE) {
             pickedImageUri = uri;
-            if (tvPickedImage != null) tvPickedImage.setText("已选图片：" + name + "  ✓");
-            log("已选开机图片: " + path);
-            toast("已选择图片：" + name);
+            if (tvPickedImage != null) tvPickedImage.setText(getString(R.string.picked_image_format, name));
+            log(getString(R.string.log_picked_image, path));
+            toast(getString(R.string.toast_picked_image, name));
         } else if (req == REQ_ANIM) {
             pickedAnimUri = uri;
-            if (tvPickedAnim != null) tvPickedAnim.setText("已选动画：" + name + "  ✓");
-            log("已选动画包: " + path);
-            toast("已选择动画包：" + name);
+            if (tvPickedAnim != null) tvPickedAnim.setText(getString(R.string.picked_anim_format, name));
+            log(getString(R.string.log_picked_anim, path));
+            toast(getString(R.string.toast_picked_anim, name));
         }
     }
 
     private void applyImage() {
         if (!priv.isRoot()) {
-            log("✗ 无 root 权限。开机图片需 Shizuku(root 模式) 或 Magisk。");
+            log(getString(R.string.log_no_root_image));
             return;
         }
         if (pickedImageUri == null) {
-            log("✗ 请先选择图片。");
+            log(getString(R.string.log_pick_image_first));
             return;
         }
         new Thread(() -> {
@@ -196,11 +198,11 @@ public class MainActivity extends Activity {
                 // 系统 setBootPicPath 内部把 JPG 转 BMP 打包写 /dev/block/logo 分区。
                 // rtd2851d 不进这里，走下面原有裸RGB路径，保持原样不动。
                 if (profile.useFrameworkJpeg) {
-                    log("芯片=" + profile.chip.label + "，走晶晨 JPEG→framework 通道");
-                    log("解码标准图片并缩放为 " + profile.logoWidth + "x" + profile.logoHeight + " JPEG…");
+                    log(getString(R.string.log_aml_channel, profile.chip.label));
+                    log(getString(R.string.log_decoding_jpeg, profile.logoWidth, profile.logoHeight));
                     BootImageReplacer.Prepared prepared =
                             BootImageReplacer.prepareAmlogicJpeg(this, pickedImageUri, profile);
-                    log("图片已准备: " + prepared.describe);
+                    log(getString(R.string.log_image_prepared, prepared.describe));
 
                     String src = BootImageReplacer.writeTemp(this, prepared.bytes, ".jpg");
                     String target = prepared.targetPath;   // /data/local/logo.jpg
@@ -209,17 +211,17 @@ public class MainActivity extends Activity {
                                     + "cp -f '" + src + "' '" + target + "'"
                                     + " && chmod 644 '" + target + "'"
                                     + " && sync && echo WROTE " + target);
-                    log("写入 " + target + ": " + r);
+                    log(getString(R.string.log_write_target, target, r));
                     if (!r.success) {
-                        toast("写入失败，见日志");
+                        toast(getString(R.string.toast_write_failed));
                         return;
                     }
 
-                    log("调用 framework setBootPicPath(" + target + ") …");
+                    log(getString(R.string.log_call_set_boot_pic, target));
                     FrameworkLogoSetter.Result fr = FrameworkLogoSetter.setBootPicPath(target);
-                    log("framework 返回: " + fr);
-                    toast(fr.ok ? "已调用系统接口替换开机Logo(写入logo分区)，重启生效"
-                            : "framework 调用失败，见日志");
+                    log(getString(R.string.log_framework_result, fr));
+                    toast(fr.ok ? getString(R.string.toast_aml_success)
+                            : getString(R.string.toast_framework_failed));
                     return;
                 }
 
@@ -228,14 +230,15 @@ public class MainActivity extends Activity {
                 String usb = BootImageReplacer.findUsbDir(priv);
                 final String targetRaw = (usb != null ? usb : "/data/local")
                         + "/" + profile.usbLogoFileName;
-                log("目标路径: " + targetRaw + (usb != null ? " (U盘)" : " (回退，无U盘)"));
+                log(getString(R.string.log_target_path, targetRaw,
+                        getString(usb != null ? R.string.target_usb_suffix : R.string.target_fallback_suffix)));
 
-                log("读取图片原始字节（不解包、不转换）…");
+                log(getString(R.string.log_read_raw));
                 byte[] raw = BootImageReplacer.readRawBytes(this, pickedImageUri);
-                log("已读取 " + raw.length + " 字节，规格 " + profile.logoWidth + "x" + profile.logoHeight
-                        + "x3=" + (profile.logoWidth * profile.logoHeight * 3));
+                log(getString(R.string.log_raw_read, raw.length, profile.logoWidth, profile.logoHeight,
+                        profile.logoWidth * profile.logoHeight * 3));
                 if (raw.length != profile.logoWidth * profile.logoHeight * 3) {
-                    log("⚠ 字节数与裸RGB规格不符；若这是标准JPG/PNG，工厂菜单通道可能不接受，请改用raw打包工具转换");
+                    log(getString(R.string.log_raw_size_mismatch));
                 }
 
                 // 原样写到固定路径（root 复制）
@@ -245,75 +248,78 @@ public class MainActivity extends Activity {
                         "mkdir -p '" + targetDir + "' && cp -f '" + src + "' '" + targetRaw + "'"
                                 + " && chmod 644 '" + targetRaw + "'"
                                 + " && sync && echo WROTE " + targetRaw);
-                log("写入 " + targetRaw + ": " + r);
+                log(getString(R.string.log_write_target, targetRaw, r));
                 if (!r.success) {
-                    toast("写入失败，见日志");
+                    toast(getString(R.string.toast_write_failed));
                     return;
                 }
 
                 // 调 framework，与工厂菜单完全同一条路
-                log("调用 framework setBootPicPath(" + targetRaw + ") …");
+                log(getString(R.string.log_call_set_boot_pic, targetRaw));
                 FrameworkLogoSetter.Result fr = FrameworkLogoSetter.setBootPicPath(targetRaw);
-                log("framework 返回: " + fr);
-                toast(fr.ok ? "已调用系统接口替换开机图片，重启生效" : "framework 调用失败，见日志");
+                log(getString(R.string.log_framework_result, fr));
+                toast(fr.ok ? getString(R.string.toast_raw_success) : getString(R.string.toast_framework_failed));
             } catch (Exception e) {
-                log("✗ 处理失败: " + e.getMessage());
+                log(getString(R.string.log_process_failed, e.getMessage()));
             }
         }, "apply-image").start();
     }
 
     private void applyAnim() {
         if (priv.getMode() != PrivilegeManager.Mode.MAGISK) {
-            log("✗ 开机动画替换仅支持 Magisk 通道（systemless 模块，规避 dm-verity）。");
-            log("  当前通道: " + priv.getMode() + "。请安装 Magisk 后重试。");
+            log(getString(R.string.log_anim_only_magisk));
+            log(getString(R.string.log_current_channel, priv.getMode()));
             return;
         }
         if (pickedAnimUri == null) {
-            log("✗ 请先选择 bootanimation.zip。");
+            log(getString(R.string.log_pick_anim_first));
             return;
         }
         new Thread(() -> {
             try {
-                log("正在校验 bootanimation.zip…");
+                log(getString(R.string.log_verify_anim));
                 String src = MagiskModuleInstaller.stageZip(this, pickedAnimUri);
-                log("动画包已暂存: " + src);
+                log(getString(R.string.log_anim_staged, src));
                 String cmd = MagiskModuleInstaller.buildInstallCommand(src, profile);
                 PrivilegeManager.ExecResult r = priv.exec(cmd);
-                log("模块安装结果: " + r);
+                log(getString(R.string.log_module_install_result, r));
                 if (r.success) {
-                    log("✓ 模块已安装到 " + MagiskModuleInstaller.MOD_DIR);
-                    log("  请在 Magisk App 中确认模块启用，重启生效。");
-                    log("  覆盖路径: /system/media, /factory/atv/media"
-                            + (profile.is9H01J() ? ", /oem/media" : "") + ", /skyworth/media");
+                    log(getString(R.string.log_module_installed, MagiskModuleInstaller.MOD_DIR));
+                    log(getString(R.string.log_module_enable_hint));
+                    log(getString(profile.is9H01J()
+                            ? R.string.log_override_paths_9h01j
+                            : R.string.log_override_paths_default));
                 }
-                toast(r.success ? "动画模块已安装，重启生效" : "安装失败，见日志");
+                toast(r.success ? getString(R.string.toast_anim_installed)
+                        : getString(R.string.toast_install_failed));
             } catch (Exception e) {
-                log("✗ 安装失败: " + e.getMessage());
+                log(getString(R.string.log_install_failed, e.getMessage()));
             }
         }, "apply-anim").start();
     }
 
     private void removeAnim() {
         if (!priv.isRoot()) {
-            log("✗ 需要 root 权限。");
+            log(getString(R.string.log_no_root_remove));
             return;
         }
         new Thread(() -> {
             PrivilegeManager.ExecResult r = priv.exec(MagiskModuleInstaller.buildUninstallCommand());
-            log("卸载动画模块: " + r);
-            toast(r.success ? "动画模块已卸载，重启恢复默认" : "卸载失败");
+            log(getString(R.string.log_uninstall_result, r));
+            toast(r.success ? getString(R.string.toast_anim_removed)
+                    : getString(R.string.toast_uninstall_failed));
         }, "remove-anim").start();
     }
 
     private void queryConfig() {
         if (!priv.isRoot()) {
-            log("✗ 需要 root/shell 权限读取配置。");
+            log(getString(R.string.log_no_root_config));
             return;
         }
         new Thread(() -> {
             PrivilegeManager.ExecResult r = priv.exec(ProviderHelper.buildGetCommand());
-            log("读取配置结果: " + r);
-            log("图片文件状态: " + priv.exec(BootImageReplacer.buildInspectCommand()).output);
+            log(getString(R.string.log_config_result, r));
+            log(getString(R.string.log_image_status, priv.exec(BootImageReplacer.buildInspectCommand()).output));
         }, "query-config").start();
     }
 

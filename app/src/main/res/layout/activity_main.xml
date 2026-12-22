@@ -14,7 +14,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="LogoReplace 创维Logo开机定制"
+            android:text="@string/main_title"
             android:textSize="24sp"
             android:textStyle="bold"
             android:textColor="#222222" />
@@ -22,7 +22,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="替换开机图片 / 开机动画 / 系统配置"
+            android:text="@string/main_subtitle"
             android:textSize="14sp"
             android:textColor="#888888"
             android:layout_marginTop="4dp" />
@@ -31,7 +31,7 @@
         <TextView android:id="@+id/tvDevice"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="设备画像：检测中…"
+            android:text="@string/device_profile_detecting"
             android:textSize="12sp"
             android:textColor="#444444"
             android:layout_marginTop="16dp" />
@@ -40,13 +40,13 @@
             android:id="@+id/btnCycleChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="选择芯片画像"
+            android:text="@string/chip_picker_title"
             android:layout_marginTop="6dp" />
 
         <TextView android:id="@+id/tvPrivTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="授权状态：检测中…"
+            android:text="@string/priv_status_detecting"
             android:textSize="16sp"
             android:textStyle="bold"
             android:textColor="#1565C0"
@@ -70,36 +70,36 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="重新检测授权" />
+                android:text="@string/btn_detect" />
             <Button android:id="@+id/btnShizukuAuth"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="请求 Shizuku" />
+                android:text="@string/btn_request_shizuku" />
         </LinearLayout>
 
         <!-- 开机图片 -->
         <View android:layout_width="match_parent" android:layout_height="1dp"
             android:background="#DDDDDD" android:layout_marginTop="20dp" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="① 开机图片（Shizuku root / Magisk 均可）"
+            android:text="@string/section_image_title"
             android:textSize="16sp" android:textStyle="bold" android:textColor="#222222"
             android:layout_marginTop="16dp" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="选择 1920x1080 的图片或 bootup_logo.raw，将写入 /data/local/logo.jpg"
+            android:text="@string/section_image_desc"
             android:textSize="12sp" android:textColor="#888888" android:layout_marginTop="2dp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:layout_marginTop="8dp">
             <Button android:id="@+id/btnPickImage"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                android:text="选择图片" />
+                android:text="@string/btn_pick_image" />
             <Button android:id="@+id/btnApplyImage"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                android:text="替换开机图片" />
+                android:text="@string/btn_apply_image" />
         </LinearLayout>
         <TextView android:id="@+id/tvPickedImage"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="已选图片：未选择"
+            android:text="@string/picked_image_none"
             android:textSize="12sp" android:textColor="#C62828"
             android:layout_marginTop="6dp" />
 
@@ -107,27 +107,27 @@
         <View android:layout_width="match_parent" android:layout_height="1dp"
             android:background="#DDDDDD" android:layout_marginTop="20dp" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="② 开机动画（仅 Magisk，systemless 模块）"
+            android:text="@string/section_anim_title"
             android:textSize="16sp" android:textStyle="bold" android:textColor="#222222"
             android:layout_marginTop="16dp" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="选择 bootanimation.zip，生成 Magisk 模块覆盖 /system/media，重启生效；不动真实 system 分区"
+            android:text="@string/section_anim_desc"
             android:textSize="12sp" android:textColor="#888888" android:layout_marginTop="2dp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:layout_marginTop="8dp">
             <Button android:id="@+id/btnPickAnim"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                android:text="选择动画包" />
+                android:text="@string/btn_pick_anim" />
             <Button android:id="@+id/btnApplyAnim"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                android:text="安装动画模块" />
+                android:text="@string/btn_apply_anim" />
             <Button android:id="@+id/btnRemoveAnim"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                android:text="卸载恢复" />
+                android:text="@string/btn_remove_anim" />
         </LinearLayout>
         <TextView android:id="@+id/tvPickedAnim"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="已选动画：未选择"
+            android:text="@string/picked_anim_none"
             android:textSize="12sp" android:textColor="#C62828"
             android:layout_marginTop="6dp" />
 
@@ -135,18 +135,18 @@
         <View android:layout_width="match_parent" android:layout_height="1dp"
             android:background="#DDDDDD" android:layout_marginTop="20dp" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="③ 系统配置（探测）"
+            android:text="@string/section_config_title"
             android:textSize="16sp" android:textStyle="bold" android:textColor="#222222"
             android:layout_marginTop="16dp" />
         <Button android:id="@+id/btnQueryConfig"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="读取开机图片配置" android:layout_marginTop="8dp" />
+            android:text="@string/btn_query_config" android:layout_marginTop="8dp" />
 
         <!-- 日志 -->
         <View android:layout_width="match_parent" android:layout_height="1dp"
             android:background="#DDDDDD" android:layout_marginTop="20dp" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="执行日志"
+            android:text="@string/section_log_title"
             android:textSize="16sp" android:textStyle="bold" android:textColor="#222222"
             android:layout_marginTop="16dp" />
         <TextView android:id="@+id/tvLog"

@@ -43,7 +43,7 @@ public class FilePickerActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setTitle("选择文件");
+        setTitle(R.string.file_picker_title);
 
         String[] exts = getIntent().getStringArrayExtra(EXTRA_EXT);
         allowedExt = (exts == null || exts.length == 0) ? null : exts;
@@ -56,7 +56,7 @@ public class FilePickerActivity extends Activity {
         tvPath.setTextColor(0xFF333333);
 
         Button btnUp = new Button(this);
-        btnUp.setText("↑ 上一级");
+        btnUp.setText(R.string.btn_up);
         btnUp.setOnClickListener(v -> goUp());
 
         LinearLayout root = new LinearLayout(this);
@@ -103,11 +103,11 @@ public class FilePickerActivity extends Activity {
                     "ls -1F '" + dir + "' 2>&1");
             runOnUiThread(() -> {
                 if (!r.success || r.output.contains("No such file") || r.output.contains("Permission denied")) {
-                    Toast.makeText(this, "无法读取目录: " + dir, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.toast_dir_read_failed, dir), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 currentDir = dir;
-                tvPath.setText("当前: " + dir);
+                tvPath.setText(getString(R.string.path_current, dir));
 
                 entries.clear();
                 dirFlags.clear();
@@ -123,11 +123,11 @@ public class FilePickerActivity extends Activity {
                     if (isDir) {
                         entries.add(join(dir, name));
                         dirFlags.add(true);
-                        names.add("[目录] " + name + "/");
+                        names.add(getString(R.string.entry_dir_format, name));
                     } else if (accept(name)) {
                         entries.add(join(dir, name));
                         dirFlags.add(false);
-                        names.add("[文件] " + name);
+                        names.add(getString(R.string.entry_file_format, name));
                     }
                 }
                 // 目录在前、文件在后，各自按名称排序

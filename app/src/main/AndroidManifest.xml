@@ -24,7 +24,7 @@
         <activity
             android:name=".FilePickerActivity"
             android:exported="false"
-            android:label="选择文件" />
+            android:label="@string/file_picker_title" />
 
         <!-- Shizuku 发现用的 provider -->
         <provider
