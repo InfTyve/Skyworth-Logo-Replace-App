@@ -1,5 +1,8 @@
 # 创维Logo替换工具
 
+## 核心
+通过创维底层framework写入EMMC
+
 ## 替换
 选择raw或jpg,执行替换即可
 
