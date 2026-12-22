@@ -15,12 +15,12 @@ import java.lang.reflect.Method;
 public class DeviceProfile {
 
     public enum Chip {
-        RTD("Realtek 瑞昱", "rtd2851d 等，U盘文件名 bootup_logo.raw"),
-        MTK("MediaTek 联发科", "bootlogo.jpg"),
-        AML("Amlogic 晶晨", "bootlogo.jpg"),
-        HISI("HiSilicon 海思", "bootlogo.jpg"),
-        MSTAR("MStar 晨星", "bootlogo.jpg"),
-        UNKNOWN("未知芯片", "按通用规则处理");
+        RTD("Realtek 瑞昱(适配)", "rtd2851d bootup_logo.raw"),
+        MTK("MediaTek 联发科(未适配)", "bootlogo.jpg"),
+        AML("Amlogic 晶晨(适配)", "bootlogo.jpg"),
+        HISI("HiSilicon 海思(未适配)", "bootlogo.jpg"),
+        MSTAR("MStar 晨星(未适配)", "bootlogo.jpg"),
+        UNKNOWN("未知芯片", "按通用处理");
 
         public final String label;   // 完整显示名
         public final String note;    // 说明
