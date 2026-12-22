@@ -103,4 +103,32 @@
     <string name="log_no_root_config">✗ 需要 root/shell 权限读取配置。</string>
     <string name="log_config_result">读取配置结果: %1$s</string>
     <string name="log_image_status">图片文件状态: %1$s</string>
+
+    <!-- 还原页 -->
+    <string name="btn_restore">还原</string>
+    <string name="restore_title">开机Logo还原</string>
+    <string name="restore_subtitle">选择品牌 Logo 还原为出厂样式</string>
+    <string name="restore_back">返回主界面</string>
+    <string name="restore_chip_detecting">芯片画像：检测中…</string>
+    <string name="restore_format_detecting">还原格式：判定中…</string>
+    <string name="restore_chip_format">芯片画像：%1$s（可手动切换）</string>
+    <string name="restore_format_format">还原格式：%1$s → %2$s</string>
+    <string name="restore_fmt_raw">裸RGB (.raw)</string>
+    <string name="restore_fmt_jpg">标准图片 (.jpg)</string>
+    <string name="restore_section_brand">选择要还原的品牌 Logo</string>
+    <string name="restore_section_brand_desc">点一下即还原，重启生效；替换走系统接口</string>
+    <string name="restore_section_log">执行日志</string>
+    <string name="brand_skyworth">创维 Skyworth</string>
+    <string name="brand_viviker">VIVIKER</string>
+    <string name="brand_coocaa">酷开 Coocaa</string>
+    <string name="log_restore_enter">&gt;&gt;&gt; 进入还原页，替换走系统 setBootPicPath</string>
+    <string name="log_restore_chip_switched">还原页已切换芯片画像: %1$s</string>
+    <string name="log_restore_no_root">✗ 无 root 权限，无法还原。请先用 Shizuku(root 模式) 或 Magisk 授权。</string>
+    <string name="log_restore_start">开始还原为 %1$s（%2$s）…</string>
+    <string name="log_restore_asset">读取内置素材: %1$s（%2$d 字节）</string>
+    <string name="log_restore_target_jpg">目标路径: %1$s</string>
+    <string name="toast_restore_success">已还原为%1$s Logo，重启生效</string>
+    <string name="log_restore_failed">✗ 还原失败: %1$s</string>
+    <string name="log_restore_busy">正在还原中，请勿重复点击。</string>
+    <string name="log_restore_recheck">授权状态待确认，正在重新检测…</string>
 </resources>

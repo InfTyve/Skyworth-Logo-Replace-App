@@ -96,6 +96,9 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/btnApplyImage"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:text="@string/btn_apply_image" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnRestore"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/btn_restore" />
         </LinearLayout>
         <TextView android:id="@+id/tvPickedImage"
             android:layout_width="match_parent" android:layout_height="wrap_content"

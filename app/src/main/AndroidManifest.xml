@@ -20,6 +20,12 @@
             </intent-filter>
         </activity>
 
+        <!-- 还原页：内置三品牌 Logo 还原 -->
+        <activity
+            android:name=".RestoreActivity"
+            android:exported="false"
+            android:label="@string/restore_title" />
+
         <!-- 自建文件浏览器（设备无系统文件选择器时使用） -->
         <activity
             android:name=".FilePickerActivity"

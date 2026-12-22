@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.btnShizukuAuth).setOnClickListener(v -> requestShizuku());
         findViewById(R.id.btnPickImage).setOnClickListener(v -> pick(REQ_IMAGE));
         findViewById(R.id.btnApplyImage).setOnClickListener(v -> applyImage());
+        findViewById(R.id.btnRestore).setOnClickListener(v -> openRestore());
         findViewById(R.id.btnPickAnim).setOnClickListener(v -> pick(REQ_ANIM));
         findViewById(R.id.btnApplyAnim).setOnClickListener(v -> applyAnim());
         findViewById(R.id.btnRemoveAnim).setOnClickListener(v -> removeAnim());
@@ -181,6 +182,13 @@ public class MainActivity extends Activity {
             log(getString(R.string.log_picked_anim, path));
             toast(getString(R.string.toast_picked_anim, name));
         }
+    }
+
+    /** 打开还原页，带上当前芯片画像（含用户手动切换的结果）。 */
+    private void openRestore() {
+        Intent i = new Intent(this, RestoreActivity.class);
+        i.putExtra(RestoreActivity.EXTRA_CHIP, profile.chip.ordinal());
+        startActivity(i);
     }
 
     private void applyImage() {
