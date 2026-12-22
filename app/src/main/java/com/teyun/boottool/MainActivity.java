@@ -192,6 +192,37 @@ public class MainActivity extends Activity {
         }
         new Thread(() -> {
             try {
+                // ===== 晶晨(Amlogic)分支：标准JPEG → /data/local/logo.jpg → framework =====
+                // 系统 setBootPicPath 内部把 JPG 转 BMP 打包写 /dev/block/logo 分区。
+                // rtd2851d 不进这里，走下面原有裸RGB路径，保持原样不动。
+                if (profile.useFrameworkJpeg) {
+                    log("芯片=" + profile.chip.label + "，走晶晨 JPEG→framework 通道");
+                    log("解码标准图片并缩放为 " + profile.logoWidth + "x" + profile.logoHeight + " JPEG…");
+                    BootImageReplacer.Prepared prepared =
+                            BootImageReplacer.prepareAmlogicJpeg(this, pickedImageUri, profile);
+                    log("图片已准备: " + prepared.describe);
+
+                    String src = BootImageReplacer.writeTemp(this, prepared.bytes, ".jpg");
+                    String target = prepared.targetPath;   // /data/local/logo.jpg
+                    PrivilegeManager.ExecResult r = priv.exec(
+                            "mkdir -p '" + target.substring(0, target.lastIndexOf('/')) + "' && "
+                                    + "cp -f '" + src + "' '" + target + "'"
+                                    + " && chmod 644 '" + target + "'"
+                                    + " && sync && echo WROTE " + target);
+                    log("写入 " + target + ": " + r);
+                    if (!r.success) {
+                        toast("写入失败，见日志");
+                        return;
+                    }
+
+                    log("调用 framework setBootPicPath(" + target + ") …");
+                    FrameworkLogoSetter.Result fr = FrameworkLogoSetter.setBootPicPath(target);
+                    log("framework 返回: " + fr);
+                    toast(fr.ok ? "已调用系统接口替换开机Logo(写入logo分区)，重启生效"
+                            : "framework 调用失败，见日志");
+                    return;
+                }
+
                 // 忠实复刻工厂菜单：把裸RGB写到 U 盘根目录（tvservice 一定能读），
                 // 找不到 U 盘再回退 /data/local。工厂菜单就是 setBootPicPath(U盘路径 + "/bootup_logo.raw")
                 String usb = BootImageReplacer.findUsbDir(priv);

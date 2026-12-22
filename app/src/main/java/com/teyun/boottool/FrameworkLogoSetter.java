@@ -9,8 +9,9 @@ import java.lang.reflect.Method;
  *   工厂菜单最终调用 com.skyworth.android.tvapi.SystemSetting.setBootPicPath(path)
  *   -> SystemSettingImpl.setBootPicPathNative(path) -> native 层直接读裸RGB写flash。
  *
- * 本类通过反射调用同一个 framework API，实现与工厂菜单完全一致的效果
- * （不解包、不转JPEG，原样把裸RGB路径交给native层）。
+ * 本类通过反射调用同一个 framework API，实现与工厂菜单完全一致的效果。
+ * 路径由调用方决定：RTD 传裸RGB路径；晶晨(AML)传已缩放的JPEG路径
+ * (/data/local/logo.jpg)，系统native层再转BMP打包写 /dev/block/logo。
  *
  * SkyTv.jar 中的类属于非 SDK 接口，Android 9+ 默认禁止反射查找其成员
  * （表现为 getMethod 抛 NoSuchMethodException），所以先在进程内加 hidden API 豁免。

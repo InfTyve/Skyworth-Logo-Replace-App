@@ -71,6 +71,38 @@ public class BootImageReplacer {
                 "JPEG " + profile.logoWidth + "x" + profile.logoHeight + " (" + bos.size() + "B)");
     }
 
+    /**
+     * 晶晨(Amlogic)专用：标准图片→缩放→JPEG，落到 /data/local/logo.jpg。
+     *
+     * 依据 vendor 反编译（libskyhal.so / SkyHalDevCtrl::setBootPicPath →
+     * replaceBootupBmpInBootlogo）：系统 setBootPicPath 只接受"文件名含 .jpg 且存在"的
+     * 标准图片，内部 covertJpgToBmp 转 24 位 BMP 覆盖 logo 镜像的 bootup 条目，
+     * 再 res_pack 打包 dd 写回 /dev/block/logo。所以这里必须产出真 JPEG，
+     * 且路径用工厂菜单约定的 /data/local/logo.jpg。
+     *
+     * 与 configPlugin.SystemSets.resizeImage 一致：createScaledBitmap + JPEG 质量 100。
+     * 不处理裸RGB——RTD 走 prepare() 原路径，本方法只服务 AML。
+     */
+    public static Prepared prepareAmlogicJpeg(Context ctx, Uri uri, DeviceProfile profile) throws Exception {
+        byte[] input = readRawBytes(ctx, uri);
+        Bitmap src = BitmapFactory.decodeByteArray(input, 0, input.length);
+        if (src == null) {
+            throw new Exception("无法解码为标准图片（JPG/PNG/BMP）：晶晨通道需要标准图片，实际 "
+                    + input.length + "B");
+        }
+        Bitmap scaled = Bitmap.createScaledBitmap(src, profile.logoWidth, profile.logoHeight, false);
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        scaled.compress(Bitmap.CompressFormat.JPEG, 100, bos);
+        byte[] jpeg = bos.toByteArray();
+        // 镜像大小上限 8MiB（dd count=16384 bs=512），JPEG 通常远小于此
+        if (jpeg.length > 8 * 1024 * 1024) {
+            throw new Exception("JPEG 超过 logo 分区 8MiB 上限：" + jpeg.length + "B");
+        }
+        return new Prepared(jpeg, ".jpg", LOGO_PATH,
+                "晶晨JPEG " + profile.logoWidth + "x" + profile.logoHeight + " → " + LOGO_PATH
+                        + " (" + jpeg.length + "B)");
+    }
+
     /** 把字节写到 App 私有临时文件，返回绝对路径，避免命令行塞大数据。 */
     public static String writeTemp(Context ctx, byte[] data, String ext) throws Exception {
         File dir = new File(ctx.getFilesDir(), "staging");

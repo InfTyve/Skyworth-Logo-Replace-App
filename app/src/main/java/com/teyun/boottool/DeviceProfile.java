@@ -38,18 +38,26 @@ public class DeviceProfile {
     public final String usbLogoFileName;
     /** 是否需要 raw 裸RGB格式（而非标准图片）。 */
     public final boolean preferRawLogo;
+    /**
+     * 是否走「标准图片→JPEG→/data/local/logo.jpg→framework setBootPicPath」通道。
+     * 晶晨(Amlogic)专用：其真正写盘在系统侧 setBootPicPath(把JPG转BMP打包写/dev/block/logo)，
+     * 不能照 RTD 那样把裸RGB原样写U盘。RTD 保持 false，走原有裸RGB路径，绝不改动。
+     */
+    public final boolean useFrameworkJpeg;
     /** 目标图片分辨率（宽）。默认1920，可按面板改。 */
     public final int logoWidth;
     public final int logoHeight;
 
     private DeviceProfile(Chip chip, String product, String skymodel,
                           String usbLogoFileName, boolean preferRawLogo,
+                          boolean useFrameworkJpeg,
                           int logoWidth, int logoHeight) {
         this.chip = chip;
         this.product = product;
         this.skymodel = skymodel;
         this.usbLogoFileName = usbLogoFileName;
         this.preferRawLogo = preferRawLogo;
+        this.useFrameworkJpeg = useFrameworkJpeg;
         this.logoWidth = logoWidth;
         this.logoHeight = logoHeight;
     }
@@ -87,7 +95,9 @@ public class DeviceProfile {
 
         boolean raw = chip == Chip.RTD;
         String usbName = raw ? "bootup_logo.raw" : "bootlogo.jpg";
-        return new DeviceProfile(chip, product, skymodel, usbName, raw, 1920, 1080);
+        // 只给晶晨开新通道；RTD 及未识别芯片保持原行为不变
+        boolean frameworkJpeg = chip == Chip.AML;
+        return new DeviceProfile(chip, product, skymodel, usbName, raw, frameworkJpeg, 1920, 1080);
     }
 
     private static boolean isBlank(String x) {
@@ -98,10 +108,12 @@ public class DeviceProfile {
     public static DeviceProfile forChip(Chip chip) {
         boolean raw = chip == Chip.RTD;
         String usbName = raw ? "bootup_logo.raw" : "bootlogo.jpg";
+        // 只给晶晨开新通道；RTD 保持不变
+        boolean frameworkJpeg = chip == Chip.AML;
         String skymodel = safeGet("ro.base.skymodel");
         if (isBlank(skymodel)) skymodel = safeGet("ro.build.skymodel");
         return new DeviceProfile(chip, safeGet("ro.build.product"), skymodel,
-                usbName, raw, 1920, 1080);
+                usbName, raw, frameworkJpeg, 1920, 1080);
     }
 
     public boolean is9H01J() {
@@ -111,7 +123,9 @@ public class DeviceProfile {
     public String summary() {
         return "product=" + product + ", skymodel=" + skymodel
                 + "\n芯片=" + chip.label + ", U盘logo文件名=" + usbLogoFileName
-                + ", 格式=" + (preferRawLogo ? "裸RGB" : "标准图片") + " (" + logoWidth + "x" + logoHeight + ")";
+                + ", 格式=" + (preferRawLogo ? "裸RGB" : "标准图片") + " (" + logoWidth + "x" + logoHeight + ")"
+                + "\n替换通道=" + (useFrameworkJpeg ? "晶晨JPEG→framework(写/dev/block/logo)"
+                        : (preferRawLogo ? "原路径(裸RGB→framework)" : "原路径(标准图片→framework)"));
     }
 
     private static String safeGet(String key) {
