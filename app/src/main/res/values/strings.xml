@@ -139,6 +139,7 @@
     <string name="mtk_subtitle">解析 MTK logo.bin，导出各图像块为 PNG</string>
     <string name="mtk_picked_none">已选文件：未选择</string>
     <string name="mtk_picked_format">已选文件：%1$s  ✓</string>
+    <string name="mtk_use_system_picker">使用系统文件选择器（关闭则用内置文件管理）</string>
     <string name="mtk_btn_pick">选择 logo.bin</string>
     <string name="mtk_btn_unpack">解包</string>
     <string name="mtk_btn_back">返回主界面</string>

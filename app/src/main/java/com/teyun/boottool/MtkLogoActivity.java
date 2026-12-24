@@ -2,10 +2,13 @@ package com.teyun.boottool;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.text.method.ScrollingMovementMethod;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -21,9 +24,12 @@ import java.util.Locale;
 public class MtkLogoActivity extends Activity {
 
     private static final int REQ_PICK = 3001;
+    private static final int REQ_PICK_SYSTEM = 3002;
 
     private TextView tvPicked, tvLog;
-    private String pickedPath;
+    private Switch swSystemPicker;
+    private Uri pickedUri;
+    private String pickedName;
     private final SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
 
     @Override
@@ -33,6 +39,10 @@ public class MtkLogoActivity extends Activity {
         tvPicked = findViewById(R.id.tvMtkPicked);
         tvLog = findViewById(R.id.tvMtkLog);
         tvLog.setMovementMethod(new ScrollingMovementMethod());
+        swSystemPicker = findViewById(R.id.swMtkSystemPicker);
+        swSystemPicker.setChecked(getPreferences(MODE_PRIVATE).getBoolean("use_system_picker", false));
+        swSystemPicker.setOnCheckedChangeListener((b, checked) ->
+                getPreferences(MODE_PRIVATE).edit().putBoolean("use_system_picker", checked).apply());
         findViewById(R.id.btnMtkPick).setOnClickListener(v -> pick());
         findViewById(R.id.btnMtkUnpack).setOnClickListener(v -> unpack());
         findViewById(R.id.btnMtkBack).setOnClickListener(v -> finish());
@@ -40,10 +50,17 @@ public class MtkLogoActivity extends Activity {
     }
 
     private void pick() {
-        Intent i = new Intent(this, FilePickerActivity.class);
-        i.putExtra(FilePickerActivity.EXTRA_EXT, new String[]{".bin", ".img", ".logo"});
         try {
-            startActivityForResult(i, REQ_PICK);
+            if (swSystemPicker.isChecked()) {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, REQ_PICK_SYSTEM);
+            } else {
+                Intent i = new Intent(this, FilePickerActivity.class);
+                i.putExtra(FilePickerActivity.EXTRA_EXT, new String[]{".bin", ".img", ".logo"});
+                startActivityForResult(i, REQ_PICK);
+            }
         } catch (Exception e) {
             log(getString(R.string.log_open_picker_failed, e.getMessage()));
         }
@@ -52,25 +69,54 @@ public class MtkLogoActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req != REQ_PICK || res != RESULT_OK || data == null) return;
-        String path = data.getStringExtra(FilePickerActivity.EXTRA_RESULT_PATH);
-        if (path == null || path.isEmpty()) return;
-        pickedPath = path;
-        tvPicked.setText(getString(R.string.mtk_picked_format, new File(path).getName()));
-        log(getString(R.string.mtk_log_picked, path));
+        if (res != RESULT_OK || data == null) return;
+        if (req == REQ_PICK) {
+            String path = data.getStringExtra(FilePickerActivity.EXTRA_RESULT_PATH);
+            if (path == null || path.isEmpty()) return;
+            Uri uri = Uri.fromFile(new File(path));
+            setPicked(uri, new File(path).getName(), path);
+        } else if (req == REQ_PICK_SYSTEM) {
+            Uri uri = data.getData();
+            if (uri == null) return;
+            setPicked(uri, displayName(uri), uri.toString());
+        }
+    }
+
+    private void setPicked(Uri uri, String name, String logPath) {
+        pickedUri = uri;
+        pickedName = name;
+        tvPicked.setText(getString(R.string.mtk_picked_format, name));
+        log(getString(R.string.mtk_log_picked, logPath));
+    }
+
+    private String displayName(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) {
+                    String n = c.getString(idx);
+                    if (n != null && !n.isEmpty()) return n;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        String seg = uri.getLastPathSegment();
+        return seg != null && !seg.isEmpty() ? seg : "logo.bin";
     }
 
     private void unpack() {
-        if (pickedPath == null) {
+        if (pickedUri == null) {
             log(getString(R.string.mtk_log_pick_first));
             return;
         }
-        final String path = pickedPath;
+        final Uri uri = pickedUri;
+        final String sourceName = pickedName;
         new Thread(() -> {
             try {
-                byte[] data = readAll(Uri.fromFile(new File(path)));
+                byte[] data = readAll(uri);
                 MtkLogo logo = MtkLogo.parse(data);
-                String dirName = new File(path).getName().replaceAll("[^A-Za-z0-9._-]", "_") + "_unpack";
+                String dirName = sourceName.replaceAll("[^A-Za-z0-9._-]", "_") + "_unpack";
                 File outDir = new File(new File(getExternalFilesDir(null), "mtk_logo"), dirName);
                 if (!outDir.exists() && !outDir.mkdirs()) {
                     throw new Exception("创建输出目录失败: " + outDir);
