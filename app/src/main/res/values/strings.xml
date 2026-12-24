@@ -146,7 +146,7 @@
     <string name="mtk_btn_back">返回</string>
     <string name="mtk_btn_export_png">导出 PNG</string>
     <string name="mtk_btn_replace">替换图片</string>
-    <string name="mtk_btn_assign_size">设置尺寸</string>
+    <string name="mtk_btn_assign_size">调整尺寸</string>
     <string name="mtk_preview_desc">图像块预览</string>
     <string name="mtk_block_image_format">#%1$s  %2$dx%3$dx%4$d  %5$s  压缩 %6$s / 原始 %7$s%8$s</string>
     <string name="mtk_block_pending_format">#%1$s  尺寸未知  原始 %2$s</string>

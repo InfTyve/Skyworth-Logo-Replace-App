@@ -243,7 +243,7 @@ public class MtkLogoActivity extends Activity {
                     b.depth == 4 ? "BGRA8888" : "RGB565",
                     fmtBytes(b.compressed == null ? 0 : b.compressed.length), fmtBytes(b.raw.length), tag);
         }
-        if (b.isPending()) {
+        if (b.raw != null && b.raw.length > 0) {
             return getString(R.string.mtk_block_pending_format, idx, fmtBytes(b.raw.length));
         }
         return getString(R.string.mtk_block_binary_format, idx, fmtBytes(b.binaryBytes().length));
@@ -265,7 +265,7 @@ public class MtkLogoActivity extends Activity {
                     ivPreview.setImageBitmap(bmp);
                 });
             }, "mtk-preview").start();
-        } else if (b.isPending()) {
+        } else if (b.raw != null && b.raw.length > 0) {
             tvMeta.setText(getString(R.string.mtk_meta_pending_format, fmtBytes(b.raw.length)));
         } else {
             tvMeta.setText(getString(R.string.mtk_meta_binary_format, fmtBytes(b.binaryBytes().length)));
@@ -286,7 +286,7 @@ public class MtkLogoActivity extends Activity {
         btnSave.setEnabled(logo != null);
         btnExportPng.setEnabled(b != null && b.isImage());
         btnReplace.setEnabled(b != null && b.isImage());
-        btnAssignSize.setEnabled(b != null && b.isPending());
+        btnAssignSize.setEnabled(b != null && b.raw != null && b.raw.length > 0);
     }
 
     private void updateInfo() {
@@ -419,14 +419,24 @@ public class MtkLogoActivity extends Activity {
         }
         final List<int[]> cands = logo.sizeCandidates(b);
         if (cands.isEmpty()) {
-            showCustomSizeDialog(b, -1, -1, 2);
+            int dw = b.isImage() ? b.width : -1;
+            int dh = b.isImage() ? b.height : -1;
+            int dd = b.isImage() ? b.depth : 2;
+            showCustomSizeDialog(b, dw, dh, dd);
             return;
         }
         String[] labels = new String[cands.size()];
+        int currentIdx = -1;
         for (int i = 0; i < labels.length; i++) {
             int[] c = cands.get(i);
-            labels[i] = c[0] + " × " + c[1] + " × " + c[2] + " (" + (c[2] == 4 ? "BGRA" : "RGB565") + ")  " + c[3] + "%";
+            boolean current = b.isImage()
+                && b.width == c[0] && b.height == c[1] && b.depth == c[2];
+            if (current) currentIdx = i;
+                labels[i] = c[0] + " × " + c[1] + " × " + c[2]
+                        + " (" + (c[2] == 4 ? "BGRA" : "RGB565") + ")  " + c[3] + "%"
+                        + (current ? "  ✓当前" : "");
         }
+        final int finalCurrentIdx = currentIdx;
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.mtk_size_title, b.index))
                 .setItems(labels, (d, which) -> {
@@ -434,8 +444,15 @@ public class MtkLogoActivity extends Activity {
                     applySize(b, c[0], c[1], c[2]);
                 })
                 .setNegativeButton(R.string.mtk_size_custom, (d, w) -> {
-                    int[] def = cands.get(0);
-                    showCustomSizeDialog(b, def[0], def[1], def[2]);
+                    if (b.isImage()) {
+                        showCustomSizeDialog(b, b.width, b.height, b.depth);
+                    } else if (finalCurrentIdx >= 0) {
+                        int[] def = cands.get(finalCurrentIdx);
+                        showCustomSizeDialog(b, def[0], def[1], def[2]);
+                    } else {
+                        int[] def = cands.get(0);
+                        showCustomSizeDialog(b, def[0], def[1], def[2]);
+                    }
                 })
                 .setNeutralButton(R.string.dialog_cancel, null)
                 .show();
