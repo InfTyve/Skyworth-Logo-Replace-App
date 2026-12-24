@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#F5F6F8"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/tvMtkInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/mtk_info_empty"
+        android:textSize="12sp"
+        android:textColor="#444444" />
+
+    <Switch
+        android:id="@+id/swMtkSystemPicker"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/mtk_use_system_picker" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="4dp">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMtkPick"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_pick" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMtkSave"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_save" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMtkBack"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_back" />
+    </LinearLayout>
+
+    <ListView
+        android:id="@+id/lvMtkBlocks"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:background="#FFFFFF" />
+
+    <ImageView
+        android:id="@+id/ivMtkPreview"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:layout_marginTop="6dp"
+        android:background="#CCCCCC"
+        android:scaleType="fitCenter"
+        android:contentDescription="@string/mtk_preview_desc" />
+
+    <TextView
+        android:id="@+id/tvMtkMeta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textSize="12sp"
+        android:textColor="#444444" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMtkExportPng"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_export_png" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMtkReplace"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_replace" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMtkAssignSize"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_assign_size" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvMtkLog"
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:layout_marginTop="4dp"
+        android:background="#1E1E1E"
+        android:textColor="#00FF00"
+        android:textSize="10sp"
+        android:fontFamily="monospace"
+        android:padding="6dp"
+        android:gravity="top|start"
+        android:scrollbars="vertical" />
+</LinearLayout>

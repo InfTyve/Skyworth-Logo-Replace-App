@@ -60,7 +60,12 @@ public class MtkLogoActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_mtk_logo);
+        boolean useMd3 = getResources().getBoolean(R.bool.md3);
+        if (useMd3) {
+            setContentView(R.layout.activity_mtk_logo_material);
+        } else {
+            setContentView(R.layout.activity_mtk_logo);
+        }
         tvInfo = findViewById(R.id.tvMtkInfo);
         tvMeta = findViewById(R.id.tvMtkMeta);
         tvLog = findViewById(R.id.tvMtkLog);
