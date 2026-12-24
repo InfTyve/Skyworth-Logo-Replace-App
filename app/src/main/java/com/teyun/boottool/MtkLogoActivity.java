@@ -413,7 +413,7 @@ public class MtkLogoActivity extends Activity {
             log(getString(R.string.mtk_log_need_select));
             return;
         }
-        if (!b.isPending()) {
+        if (b.raw != null && b.raw.length > 0) {
             log(getString(R.string.mtk_log_need_image));
             return;
         }
@@ -523,7 +523,7 @@ public class MtkLogoActivity extends Activity {
         if (logo == null) return -1;
         for (int i = 0; i < logo.blocks.size(); i++) {
             MtkLogo.Block b = logo.blocks.get(i);
-            if (b.isImage() || b.isPending()) return i;
+            if (b.isImage() || b.raw != null && b.raw.length > 0) return i;
         }
         return -1;
     }
