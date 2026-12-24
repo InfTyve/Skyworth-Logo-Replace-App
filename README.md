@@ -12,3 +12,6 @@
 ## 注意事项
 不要选择其他不是开机Logo的文件!
 
+## 引用的项目
+https://github.com/XiaoYangTech/InspireMTKTools
+
