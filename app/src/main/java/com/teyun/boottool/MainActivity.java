@@ -71,6 +71,8 @@ public class MainActivity extends Activity {
         findViewById(R.id.btnRemoveAnim).setOnClickListener(v -> removeAnim());
         findViewById(R.id.btnQueryConfig).setOnClickListener(v -> queryConfig());
         findViewById(R.id.btnCycleChip).setOnClickListener(v -> showChipPicker());
+        findViewById(R.id.btnToolLogo).setOnClickListener(v ->
+                startActivity(new Intent(this, MtkLogoActivity.class)));
 
         tvDevice = findViewById(R.id.tvDevice);
         tvPickedImage = findViewById(R.id.tvPickedImage);

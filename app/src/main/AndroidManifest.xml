@@ -20,6 +20,12 @@
             </intent-filter>
         </activity>
 
+        <!-- MTK Logo 解包工具 -->
+        <activity
+            android:name=".MtkLogoActivity"
+            android:exported="false"
+            android:label="@string/mtk_title" />
+
         <!-- 还原页：内置三品牌 Logo 还原 -->
         <activity
             android:name=".RestoreActivity"

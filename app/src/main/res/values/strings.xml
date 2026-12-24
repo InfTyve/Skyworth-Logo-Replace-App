@@ -131,4 +131,27 @@
     <string name="log_restore_failed">✗ 还原失败: %1$s</string>
     <string name="log_restore_busy">正在还原中，请勿重复点击。</string>
     <string name="log_restore_recheck">授权状态待确认，正在重新检测…</string>
+    
+    <string name="logo_title">Mtk工具箱</string>
+
+    <!-- MTK Logo 解包 -->
+    <string name="mtk_title">MTK Logo 解包</string>
+    <string name="mtk_subtitle">解析 MTK logo.bin，导出各图像块为 PNG</string>
+    <string name="mtk_picked_none">已选文件：未选择</string>
+    <string name="mtk_picked_format">已选文件：%1$s  ✓</string>
+    <string name="mtk_btn_pick">选择 logo.bin</string>
+    <string name="mtk_btn_unpack">解包</string>
+    <string name="mtk_btn_back">返回主界面</string>
+    <string name="mtk_log_hint">请选择 MTK logo.bin 后点击解包。</string>
+    <string name="mtk_log_picked">已选镜像: %1$s</string>
+    <string name="mtk_log_pick_first">✗ 请先选择 logo.bin。</string>
+    <string name="mtk_log_summary">镜像标签=%1$s，模式=%2$s，共 %3$d 块，文件 %4$d 字节</string>
+    <string name="mtk_mode_raw">raw 容器</string>
+    <string name="mtk_mode_table">块表</string>
+    <string name="mtk_block_image">块 %1$02d: 图像 %2$dx%3$d %4$s，压缩 %5$d B → 原始 %6$d B → %7$s</string>
+    <string name="mtk_block_binary">块 %1$02d: 二进制数据 %2$d B → %3$s</string>
+    <string name="mtk_log_done">✓ 解包完成：导出 %1$d 张图像，目录: %2$s</string>
+    <string name="mtk_toast_done">解包完成，导出 %1$d 张图像</string>
+    <string name="mtk_log_failed">✗ 解包失败: %1$s</string>
+    <string name="mtk_toast_failed">解包失败，见日志</string>
 </resources>
