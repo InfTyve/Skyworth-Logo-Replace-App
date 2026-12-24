@@ -1,85 +1,110 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:background="#F5F6F8">
+    android:orientation="vertical"
+    android:background="#F5F6F8"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/tvMtkInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/mtk_info_empty"
+        android:textSize="12sp"
+        android:textColor="#444444" />
+
+    <Switch
+        android:id="@+id/swMtkSystemPicker"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/mtk_use_system_picker" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
-
-        <TextView
-            android:layout_width="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="4dp">
+        <Button
+            android:id="@+id/btnMtkPick"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/mtk_title"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:textColor="#222222" />
-
-        <TextView
-            android:layout_width="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_pick" />
+        <Button
+            android:id="@+id/btnMtkSave"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/mtk_subtitle"
-            android:textSize="14sp"
-            android:textColor="#888888"
-            android:layout_marginTop="4dp" />
-
-        <TextView
-            android:id="@+id/tvMtkPicked"
-            android:layout_width="match_parent"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_save" />
+        <Button
+            android:id="@+id/btnMtkBack"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/mtk_picked_none"
-            android:textSize="13sp"
-            android:textColor="#444444"
-            android:layout_marginTop="16dp" />
-
-        <Switch
-            android:id="@+id/swMtkSystemPicker"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="@string/mtk_use_system_picker" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="6dp">
-            <Button
-                android:id="@+id/btnMtkPick"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/mtk_btn_pick" />
-            <Button
-                android:id="@+id/btnMtkUnpack"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/mtk_btn_unpack" />
-            <Button
-                android:id="@+id/btnMtkBack"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/mtk_btn_back" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvMtkLog"
-            android:layout_width="match_parent"
-            android:layout_height="260dp"
-            android:layout_marginTop="16dp"
-            android:background="#1E1E1E"
-            android:textColor="#00FF00"
-            android:textSize="11sp"
-            android:fontFamily="monospace"
-            android:padding="10dp"
-            android:gravity="top|start"
-            android:scrollbars="vertical" />
-
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_back" />
     </LinearLayout>
-</ScrollView>
+
+    <ListView
+        android:id="@+id/lvMtkBlocks"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:background="#FFFFFF" />
+
+    <ImageView
+        android:id="@+id/ivMtkPreview"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:layout_marginTop="6dp"
+        android:background="#CCCCCC"
+        android:scaleType="fitCenter"
+        android:contentDescription="@string/mtk_preview_desc" />
+
+    <TextView
+        android:id="@+id/tvMtkMeta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textSize="12sp"
+        android:textColor="#444444" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/btnMtkExportPng"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_export_png" />
+        <Button
+            android:id="@+id/btnMtkReplace"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_replace" />
+        <Button
+            android:id="@+id/btnMtkAssignSize"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/mtk_btn_assign_size" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvMtkLog"
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:layout_marginTop="4dp"
+        android:background="#1E1E1E"
+        android:textColor="#00FF00"
+        android:textSize="10sp"
+        android:fontFamily="monospace"
+        android:padding="6dp"
+        android:gravity="top|start"
+        android:scrollbars="vertical" />
+</LinearLayout>
