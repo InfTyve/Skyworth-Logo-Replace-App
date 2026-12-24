@@ -286,7 +286,7 @@ public class MtkLogoActivity extends Activity {
         btnSave.setEnabled(logo != null);
         btnExportPng.setEnabled(b != null && b.isImage());
         btnReplace.setEnabled(b != null && b.isImage());
-        btnAssignSize.setEnabled(b != null && b.raw != null && b.raw.length > 0);
+        btnAssignSize.setEnabled(hasPixelData(b));
     }
 
     private void updateInfo() {
@@ -413,7 +413,8 @@ public class MtkLogoActivity extends Activity {
             log(getString(R.string.mtk_log_need_select));
             return;
         }
-        if (b.raw != null && b.raw.length > 0) {
+        // 修复：原条件写反，导致任何带像素数据的图像块都被判定为“不是图像”而直接返回
+        if (!hasPixelData(b)) {
             log(getString(R.string.mtk_log_need_image));
             return;
         }
@@ -479,7 +480,8 @@ public class MtkLogoActivity extends Activity {
             inputs[i] = et;
         }
         TextView hint = new TextView(this);
-        hint.setText(getString(R.string.mtk_size_hint, b.raw.length));
+        final int rawLen = b.raw == null ? 0 : b.raw.length;
+        hint.setText(getString(R.string.mtk_size_hint, rawLen));
         box.addView(hint);
         final AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.mtk_size_title, b.index))
@@ -494,7 +496,7 @@ public class MtkLogoActivity extends Activity {
                 int d = Integer.parseInt(inputs[2].getText().toString().trim());
                 if (applySize(b, w, h, d)) dlg.dismiss();
             } catch (NumberFormatException e) {
-                toast(getString(R.string.mtk_size_hint, b.raw.length));
+                toast(getString(R.string.mtk_size_hint, rawLen));
             }
         }));
         dlg.show();
@@ -512,6 +514,11 @@ public class MtkLogoActivity extends Activity {
         if (selected == b.index) selectBlock(b.index);
         log(getString(R.string.mtk_log_size_set, b.index, w, h, d));
         return true;
+    }
+
+    /** 块是否持有解压后的像素数据（调整尺寸的前提）。 */
+    private boolean hasPixelData(MtkLogo.Block b) {
+        return b != null && b.raw != null && b.raw.length > 0;
     }
 
     private MtkLogo.Block selectedBlock() {
