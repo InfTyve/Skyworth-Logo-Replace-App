@@ -57,7 +57,7 @@ final class MtkLogo {
         }
 
         boolean isPending() {
-            return width == 0 && raw != null && raw.length > 0;
+            return pending || (width == 0 && raw != null && raw.length > 0);
         }
 
         byte[] binaryBytes() {
