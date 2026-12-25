@@ -147,8 +147,14 @@ final class AdbClient {
             s = new AdbStream(this, id);
             streams.put(id, s);
         }
-        sendPacket(A_OPEN, id, 0, (destination + "\0").getBytes(StandardCharsets.UTF_8));
-        s.awaitReady(timeoutMs);
+        try {
+            sendPacket(A_OPEN, id, 0, (destination + "\0").getBytes(StandardCharsets.UTF_8));
+            s.awaitReady(timeoutMs);
+        } catch (IOException e) {
+            removeStream(id);
+            s.onClosed();
+            throw e;
+        }
         return s;
     }
 
@@ -158,10 +164,12 @@ final class AdbClient {
             socket.close();
         } catch (IOException ignored) {
         }
+        AdbStream[] list;
         synchronized (streams) {
-            for (AdbStream s : streams.values()) s.onClosed();
+            list = streams.values().toArray(new AdbStream[0]);
             streams.clear();
         }
+        for (AdbStream s : list) s.onClosed();
     }
 
     private AdbStream stream(int id) {
@@ -268,10 +276,12 @@ final class AdbClient {
             if (!closed && sink != null) sink.log("adb 连接中断: " + e.getMessage());
         } finally {
             closed = true;
+            AdbStream[] list;
             synchronized (streams) {
-                for (AdbStream s : streams.values()) s.onClosed();
+                list = streams.values().toArray(new AdbStream[0]);
                 streams.clear();
             }
+            for (AdbStream s : list) s.onClosed();
             try {
                 socket.close();
             } catch (IOException ignored) {
@@ -297,13 +307,13 @@ final class AdbClient {
 
         void awaitReady(int timeoutMs) throws IOException {
             long deadline = System.currentTimeMillis() + timeoutMs;
+            boolean timedOut = false;
             synchronized (lock) {
                 while (!ready && !closed) {
                     long wait = deadline - System.currentTimeMillis();
                     if (wait <= 0) {
-                        closed = true;
-                        client.removeStream(localId);
-                        throw new IOException("打开 adb 服务超时");
+                        timedOut = true;
+                        break;
                     }
                     try {
                         lock.wait(wait);
@@ -312,9 +322,14 @@ final class AdbClient {
                         throw new IOException("被中断");
                     }
                 }
-                if (!ready) {
+                if (timedOut) closed = true;
+                if (!ready && !timedOut) {
                     throw new IOException("adbd 拒绝打开服务（目标进程不可调试或已被调试器占用）");
                 }
+            }
+            if (timedOut) {
+                client.removeStream(localId);
+                throw new IOException("打开 adb 服务超时");
             }
         }
 

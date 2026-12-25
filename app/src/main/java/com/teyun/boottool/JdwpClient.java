@@ -641,14 +641,14 @@ final class JdwpClient {
             try {
                 int[] st = threadStatus(t);
                 if (st[1] == 1) sus.add(t);
-            } catch (JdwpException ignored) {
+            } catch (Exception ignored) {
             }
         }
         if (sus.isEmpty()) return evTid;
         for (long t : sus) {
             try {
                 if ("main".equals(threadName(t))) return t;
-            } catch (JdwpException ignored) {
+            } catch (Exception ignored) {
             }
         }
         return sus.get(0);
