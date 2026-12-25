@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -37,6 +40,17 @@
             android:name=".FilePickerActivity"
             android:exported="false"
             android:label="@string/file_picker_title" />
+
+        <!-- 创维提权工具 -->
+        <activity
+            android:name=".PocRootActivity"
+            android:exported="false"
+            android:label="@string/poc_title" />
+
+        <service
+            android:name=".PocRootService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- Shizuku 发现用的 provider -->
         <provider

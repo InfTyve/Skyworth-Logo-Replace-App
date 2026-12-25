@@ -179,4 +179,14 @@
     <string name="mtk_log_logo_failed">✗ 保存镜像失败: %1$s</string>
     <string name="mtk_toast_saved">已保存</string>
     <string name="mtk_toast_failed">操作失败，见日志</string>
+    
+    <string name="poc_title">创维提权工具</string>
+    <string name="poc_hint">cmdexecutor：经 debuggable 系统应用注入 JDWP 调 cmdexecutor；skyrmserver：经 SkyRMService 执行；Shell 终端按当前提权通道执行命令。</string>
+    <string name="poc_btn_activate_shizuku">激活 Shizuku</string>
+    <string name="poc_btn_cmdexecutor">cmdexecutor 提权</string>
+    <string name="poc_btn_skyrmserver">skyrmserver 提权</string>
+    <string name="poc_btn_send">发送</string>
+    <string name="poc_btn_back">返回</string>
+    <string name="poc_cmd_hint">输入命令（cmdexecutor 通道单条 ≤511 字节）</string>
+    <string name="poc_notification_text">提权服务运行中</string>
 </resources>

@@ -52,6 +52,12 @@
                 android:layout_height="wrap_content"
                 android:text="@string/logo_title"
                 android:layout_marginTop="6dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPocRoot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/poc_title"
+                android:layout_marginTop="6dp" />
         </LinearLayout>
 
         <TextView android:id="@+id/tvPrivTitle"
