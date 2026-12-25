@@ -440,7 +440,6 @@ final class AdbClient {
             }
         }
 
-        @Override
         public void close() {
             boolean sendClose;
             synchronized (lock) {
