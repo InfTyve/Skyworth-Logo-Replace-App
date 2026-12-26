@@ -6,6 +6,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.method.ScrollingMovementMethod;
 import android.widget.EditText;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 /** 创维提权工具页：cmdexecutor / skyrmserver 两条提权通道 + 激活 Shizuku + Shell 终端。 */
@@ -13,7 +15,21 @@ public class PocRootActivity extends Activity {
 
     private TextView tvLog;
     private EditText etCommand;
-    private final PocRootManager.Listener logListener = this::appendLog;
+    private RadioGroup rgChannel;
+    private RadioButton rbCmdExec;
+    private RadioButton rbSkyrm;
+    private boolean syncingChannel;
+    private final PocRootManager.Listener logListener = new PocRootManager.Listener() {
+        @Override
+        public void onLog(String line) {
+            appendLog(line);
+        }
+
+        @Override
+        public void onChannelChanged(PocRootManager.Channel ch) {
+            runOnUiThread(() -> syncChannel(ch));
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,6 +43,15 @@ public class PocRootActivity extends Activity {
         tvLog = findViewById(R.id.tvPocLog);
         tvLog.setMovementMethod(new ScrollingMovementMethod());
         etCommand = findViewById(R.id.etPocCommand);
+        rgChannel = findViewById(R.id.rgPocChannel);
+        rbCmdExec = findViewById(R.id.rbPocCmdExec);
+        rbSkyrm = findViewById(R.id.rbPocSkyrm);
+        rgChannel.setOnCheckedChangeListener((group, checkedId) -> {
+            if (syncingChannel) return;
+            mgr.selectChannel(checkedId == R.id.rbPocSkyrm
+                    ? PocRootManager.Channel.SKYRM
+                    : PocRootManager.Channel.CMDEXECUTOR);
+        });
 
         findViewById(R.id.btnPocActivateShizuku).setOnClickListener(v -> mgr.activateShizuku());
         findViewById(R.id.btnPocCmdExec).setOnClickListener(v -> mgr.startCmdexecutorPoc());
@@ -55,6 +80,18 @@ public class PocRootActivity extends Activity {
         String cmd = cs == null ? "" : cs.toString();
         PocRootManager.get().sendShellCommand(cmd);
         etCommand.setText("");
+    }
+
+    private void syncChannel(PocRootManager.Channel ch) {
+        syncingChannel = true;
+        if (ch == PocRootManager.Channel.SKYRM) {
+            rbSkyrm.setChecked(true);
+        } else if (ch == PocRootManager.Channel.CMDEXECUTOR) {
+            rbCmdExec.setChecked(true);
+        } else {
+            rgChannel.clearCheck();
+        }
+        syncingChannel = false;
     }
 
     private void appendLog(String line) {

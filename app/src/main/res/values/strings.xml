@@ -181,7 +181,10 @@
     <string name="mtk_toast_failed">操作失败，见日志</string>
     
     <string name="poc_title">创维提权工具</string>
-    <string name="poc_hint">cmdexecutor：经 debuggable 系统应用注入 JDWP 调 cmdexecutor；skyrmserver：经 SkyRMService 执行；Shell 终端按当前提权通道执行命令。</string>
+    <string name="poc_hint">cmdexecutor：经 debuggable 系统应用注入 JDWP 调 cmdexecutor；skyrmserver：经 SkyRMService 执行；下方可选择执行通道，Shell 终端与 Shizuku 激活均按所选通道执行。</string>
+    <string name="poc_channel_label">终端通道</string>
+    <string name="poc_channel_cmdexecutor">cmdexecutor</string>
+    <string name="poc_channel_skyrm">skyrmserver</string>
     <string name="poc_btn_activate_shizuku">激活 Shizuku</string>
     <string name="poc_btn_cmdexecutor">cmdexecutor 提权</string>
     <string name="poc_btn_skyrmserver">skyrmserver 提权</string>

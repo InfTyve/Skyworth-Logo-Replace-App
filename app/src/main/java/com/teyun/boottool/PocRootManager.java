@@ -19,6 +19,9 @@ public final class PocRootManager {
 
     public interface Listener {
         void onLog(String line);
+
+        default void onChannelChanged(Channel ch) {
+        }
     }
 
     public enum Channel { NONE, CMDEXECUTOR, SKYRM }
@@ -62,6 +65,7 @@ public final class PocRootManager {
             snapshot = new ArrayList<>(history);
         }
         for (String line : snapshot) l.onLog(line);
+        l.onChannelChanged(activeChannel);
     }
 
     public void removeListener(Listener l) {
@@ -81,6 +85,21 @@ public final class PocRootManager {
         return activeChannel;
     }
 
+    /** 切换终端命令与 Shizuku 激活所使用的执行通道。 */
+    public void selectChannel(Channel ch) {
+        if (ch != Channel.CMDEXECUTOR && ch != Channel.SKYRM) return;
+        if (ch == activeChannel) return;
+        activeChannel = ch;
+        log("执行通道切换为: " + channelName(ch));
+        for (Listener l : listeners) l.onChannelChanged(ch);
+    }
+
+    static String channelName(Channel ch) {
+        if (ch == Channel.CMDEXECUTOR) return "cmdexecutor";
+        if (ch == Channel.SKYRM) return "skyrmserver";
+        return "未选择";
+    }
+
     public void startCmdexecutorPoc() {
         submit(() -> {
             log("=== cmdexecutor 提权 ===");
@@ -89,7 +108,7 @@ public final class PocRootManager {
             String out = ch.exec("id").trim();
             log("cmdexecutor 回复: " + (out.isEmpty() ? "(空)" : out));
             if (out.contains("uid=0")) {
-                activeChannel = Channel.CMDEXECUTOR;
+                selectChannel(Channel.CMDEXECUTOR);
                 log("✓ cmdexecutor 提权成功（uid=0）");
             } else {
                 log("✗ 未取得 root 权限");
@@ -105,7 +124,7 @@ public final class PocRootManager {
             String out = sr.exec("id").trim();
             log("skyrmserver 回复: " + (out.isEmpty() ? "(空)" : out.trim()));
             if (out.contains("uid=0")) {
-                activeChannel = Channel.SKYRM;
+                selectChannel(Channel.SKYRM);
                 log("✓ skyrmserver 提权成功（uid=0）");
             } else {
                 log("✗ 未取得 root 权限");
@@ -114,13 +133,20 @@ public final class PocRootManager {
     }
 
     public void activateShizuku() {
+        activateShizuku(activeChannel == Channel.SKYRM ? Channel.SKYRM : Channel.CMDEXECUTOR);
+    }
+
+    public void activateShizuku(final Channel via) {
+        final Channel ch = via == Channel.SKYRM ? Channel.SKYRM : Channel.CMDEXECUTOR;
         submit(() -> {
-            log("=== 激活 Shizuku（root 模式）===");
+            log("=== 激活 Shizuku（root 模式，通道: " + channelName(ch) + "）===");
             ensureAdb();
-            CmdexecutorChannel ch = new CmdexecutorChannel(adb, CmdexecutorChannel.DEFAULT_PKG, this::log);
-            ShizukuActivator sa = new ShizukuActivator(ch::exec, this::log);
+            ShizukuActivator.Exec exec = ch == Channel.SKYRM
+                    ? new SkyRmExecutor(appCtx, adb, this::log)::exec
+                    : new CmdexecutorChannel(adb, CmdexecutorChannel.DEFAULT_PKG, this::log)::exec;
+            ShizukuActivator sa = new ShizukuActivator(exec, this::log);
             if (sa.activate()) {
-                activeChannel = Channel.CMDEXECUTOR;
+                selectChannel(ch);
                 log("✓ Shizuku root 模式已激活");
             } else {
                 log("✗ 激活失败");
