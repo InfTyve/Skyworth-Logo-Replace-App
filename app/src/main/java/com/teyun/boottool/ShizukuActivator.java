@@ -35,7 +35,6 @@ final class ShizukuActivator {
             "/data/media/0/Android/data/" + PKG + "/start.sh",
             "/data/local/tmp/shizuku/start.sh",
     };
-    private static final String[] ABI_DIRS = {"arm", "arm64", "armeabi-v7a", "arm64-v8a"};
 
     // cmdexecutor 的回复并不保证是干净的 stdout（旧版日志里出现过 "0 RUN"，开头会拼退出码）。
     // 所以所有解析都改成「自己打标记 + 正则从整段回复里取值」，不做整行 equals / endsWith。
@@ -118,6 +117,16 @@ final class ShizukuActivator {
             echo "--- jdwp_shi_new2.log ---"
             cat /data/local/tmp/jdwp_shi_new2.log 2>&1 | tail -20
             echo "===== END ====="
+            """;
+
+    // 在 APK 目录下找新版 starter；$1 = APK 所在目录（长路径走参数，不走命令串）。
+    private static final String FIND_NEW = """
+            export PATH=/system/bin:/system/xbin:/vendor/bin:$PATH
+            D="$1"
+            for f in "$D"/lib/*/libshizuku.so; do
+              [ -f "$f" ] && echo "LIBSHIZUKU=$f"
+            done
+            exit 0
             """;
 
     private final Exec exec;
@@ -257,18 +266,14 @@ final class ShizukuActivator {
         int slash = apk.lastIndexOf('/');
         if (slash <= 0) return null;
         String dir = apk.substring(0, slash);
-        // 先用 glob 找任意 ABI 目录（lib/arm、lib/arm64、lib/armeabi-v7a...）
-        String out = exec.run("for f in '" + dir + "'/lib/*/libshizuku.so; do [ -f \"$f\" ] && echo LIBSHIZUKU=$f; done");
-        String lib = firstGroup(LIB_PATH, out);
-        if (lib != null) return lib;
-        // glob 不行再按固定 ABI 名逐个 test
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < ABI_DIRS.length; i++) {
-            String p = dir + "/lib/" + ABI_DIRS[i] + "/libshizuku.so";
-            if (i > 0) sb.append(';');
-            sb.append("test -f '").append(p).append("'&&echo LIBSHIZUKU=").append(p);
-        }
-        return firstGroup(LIB_PATH, exec.run(sb.toString()));
+        // 注意：不要在一条命令里把 4 个 ABI 的 test -f 拼起来 —— 路径含
+        // 长包名+随机后缀时整条会到 800+ 字节，直接触发 cmdexecutor 的
+        // "请求超长: 816 字节 > 511" 异常，连旧版 start.sh 都来不及试。
+        // 改成推一份小脚本、把 APK 目录当参数传进去，长度固定 ~130 字节。
+        String remote = TMP + "/jdwp_find_new.sh";
+        pushScript(FIND_NEW, remote);
+        String out = exec.run("/system/bin/sh " + remote + " '" + dir + "'");
+        return firstGroup(LIB_PATH, out);
     }
 
     /**
