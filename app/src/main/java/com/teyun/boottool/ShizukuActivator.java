@@ -23,6 +23,8 @@ final class ShizukuActivator {
     private static final String TMP = "/data/local/tmp";
     private static final String SHIM_DIR = "/data/local/tmp/shizuku_bin";
     private static final String SHIM_PM = SHIM_DIR + "/pm";
+    private static final String NEW_STARTER = "/data/local/tmp/shizuku_starter_new";
+    private static final String NEW_LOG_FILE = "/data/local/tmp/jdwp_shi_new.log";
     private static final String GREP = "/system/bin/grep";
     private static final String SAFE_PATH = SHIM_DIR + ":/system/bin:/system/xbin:/vendor/bin";
     private static final String[] CANDIDATES = {
@@ -90,6 +92,13 @@ final class ShizukuActivator {
             echo "===== 7. start.sh 两个视图 ====="
             ls -l /data/media/0/Android/data/moe.shizuku.privileged.api/ 2>&1
             ls -l /storage/emulated/0/Android/data/moe.shizuku.privileged.api/ 2>&1
+            echo "===== 8. 新版启动器 ====="
+            dumpsys package moe.shizuku.privileged.api 2>/dev/null | grep -m1 versionName
+            APK2=$(/system/bin/cmd package path moe.shizuku.privileged.api 2>/dev/null | cut -d: -f2- | head -1)
+            echo "APK2=$APK2"
+            ls -l $(dirname "$APK2")/lib/*/libshizuku.so 2>&1
+            ls -l /data/local/tmp/shizuku_starter_new 2>&1
+            cat /data/local/tmp/jdwp_shi_new.log 2>&1 | tail -20
             echo "===== END ====="
             """;
 
@@ -127,27 +136,51 @@ final class ShizukuActivator {
         log.log("manager APK: " + apk);
         log.log("pm shim 就位: " + SHIM_PM);
 
-        log.log("== 2/3 定位 start.sh ==");
+        log.log("== 2/3 定位启动器（新版 libshizuku.so / 旧版 start.sh）==");
         List<String> found = probe();
-        for (String p : CANDIDATES) {
-            log.log("  " + p + " " + (found.contains(p) ? "✓" : "✗"));
+        String newStarter = findNewStarter(apk);
+        if (newStarter != null) {
+            log.log("新版启动器: " + newStarter + " ✓");
+        } else {
+            log.log("新版启动器: APK 内无 lib/*/libshizuku.so ✗");
         }
-        if (found.isEmpty()) {
-            log.log("✗ 候选位置都不存在。start.sh 是 Shizuku app 在「通过 root 启动」时写出来的，"
-                    + "请先手动打开 Shizuku 选一次 root 方式启动（可以失败）再重试");
-            return false;
+        for (String p : CANDIDATES) {
+            log.log("旧版 " + p + " " + (found.contains(p) ? "✓" : "✗"));
         }
 
-        for (String path : found) {
-            log.log("尝试 " + path);
-            String out = exec.run(startCmd(path, 3, true));
+        boolean attempted = false;
+        if (newStarter != null) {
+            attempted = true;
+            log.log("尝试新版启动器 " + newStarter);
+            String out = runScript(newStartScript(newStarter, apk), "jdwp_shi_new.sh");
             showLog(out);
             List<String> now = pids();
             if (!now.isEmpty()) {
-                log.log("✓ Shizuku server 已起来：pid " + join(now));
+                log.log("✓ Shizuku server 已起来（新版）：pid " + join(now));
                 return true;
             }
-            log.log("✗ 这个位置没起来，换下一个");
+            log.log("✗ 新版启动器没起来" + (found.isEmpty() ? "" : "，尝试旧版 start.sh"));
+        }
+
+        if (!found.isEmpty()) {
+            attempted = true;
+            for (String path : found) {
+                log.log("尝试旧版 " + path);
+                String out = exec.run(startCmd(path, 3, true));
+                showLog(out);
+                List<String> now = pids();
+                if (!now.isEmpty()) {
+                    log.log("✓ Shizuku server 已起来（旧版）：pid " + join(now));
+                    return true;
+                }
+                log.log("✗ 这个位置没起来，换下一个");
+            }
+        }
+
+        if (!attempted) {
+            log.log("✗ 新版无 lib/*/libshizuku.so，旧版候选 start.sh 也都不存在。旧版请先手动打开 "
+                    + "Shizuku 选一次 root 方式启动（可以失败）再重试；新版请确认 Shizuku 已安装（>=13.6.0）");
+            return false;
         }
 
         log.log("✗ 所有候选都试过，server 仍然没起来");
@@ -183,6 +216,29 @@ final class ShizukuActivator {
             String op = idx == 0 ? ">" : ">>";
             exec.run("echo " + part + "|base64 -d" + op + remote);
         }
+    }
+
+    private String findNewStarter(String apk) throws Exception {
+        int slash = apk.lastIndexOf('/');
+        if (slash <= 0) return null;
+        String dir = apk.substring(0, slash);
+        String out = exec.run("ls '" + dir + "'/lib/*/libshizuku.so 2>/dev/null | head -n 1");
+        for (String l : out.split("\n")) {
+            String s = l.trim();
+            if (s.endsWith("/libshizuku.so")) return s;
+        }
+        return null;
+    }
+
+    private static String newStartScript(String lib, String apk) {
+        return "#!/system/bin/sh\n"
+                + "export PATH=/system/bin:/system/xbin:/vendor/bin:$PATH\n"
+                + "D=" + NEW_STARTER + "\n"
+                + "cp '" + lib + "' $D 2>&1 || { echo COPY_FAIL; exit 1; }\n"
+                + "chmod 755 $D\n"
+                + "(echo RUN; $D --apk='" + apk + "') > " + NEW_LOG_FILE + " 2>&1 &\n"
+                + "/system/bin/sleep 3\n"
+                + "/system/bin/cat " + NEW_LOG_FILE + "\n";
     }
 
     private List<String> probe() throws Exception {
