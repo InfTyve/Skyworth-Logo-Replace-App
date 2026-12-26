@@ -43,8 +43,15 @@ final class ShizukuActivator {
     private static final Pattern HIT = Pattern.compile("HIT=(\\d+)");
     private static final Pattern SH_PID = Pattern.compile("SHPID=(\\d+)");
 
+    // 不能再用不带锚点的 'ShizukuService|shizuku_server'：正在跑扫描的那个
+    // sh 自己的 cmdline 里就带着这两个字（命令串本身），会把自己当成 server
+    // （日志里每次 pid 都不一样：3681 / 993 / 3258，全是扫描自己的 shell）。
+    // 锚定到 argv[0]：真 server 的 /proc/pid/cmdline 以 shizuku_server 开头
+    // （--nice-name=shizuku_server 生效后），扫描 shell 以 /system/bin/sh 开头
+    // 永远匹配不上，不需要靠 $$ 排除自身。
     private static final String PS_SCAN = "for p in /proc/[0-9]*;do " + GREP
-            + " -qaE 'ShizukuService|shizuku_server' $p/cmdline&&echo SHPID=${p#/proc/};done";
+            + " -qaE '^shizuku_server|^/system/bin/app_process.*ShizukuService' $p/cmdline"
+            + "&&echo SHPID=${p#/proc/};done";
 
     private static final String MAKE_SHIM = """
             export PATH=/system/bin:/system/xbin:/vendor/bin:$PATH
@@ -230,7 +237,7 @@ final class ShizukuActivator {
         Matcher m = SH_PID.matcher(out);
         while (m.find()) {
             String pid = m.group(1);
-            if (!r.contains(pid) && Integer.parseInt(pid) > 0) r.add(pid);
+            if (!r.contains(pid) && Integer.parseInt(pid) > 1) r.add(pid);
         }
         return r;
     }
