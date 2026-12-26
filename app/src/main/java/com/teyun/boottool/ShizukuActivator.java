@@ -50,8 +50,8 @@ final class ShizukuActivator {
     // （--nice-name=shizuku_server 生效后），扫描 shell 以 /system/bin/sh 开头
     // 永远匹配不上，不需要靠 $$ 排除自身。
     private static final String PS_SCAN = "for p in /proc/[0-9]*;do " + GREP
-            + " -qaE '^shizuku_server|^/system/bin/app_process.*ShizukuService' $p/cmdline"
-            + "&&echo SHPID=${p#/proc/};done";
+            + " -qaE '^shizuku_server|--nice-name=shizuku[_]server|^/system/bin/app_process.*Shizuku[S]ervice'"
+            + " $p/cmdline&&echo SHPID=${p#/proc/};done";
 
     private static final String MAKE_SHIM = """
             export PATH=/system/bin:/system/xbin:/vendor/bin:$PATH
@@ -207,7 +207,10 @@ final class ShizukuActivator {
                 log.log("尝试旧版 " + path);
                 String out = exec.run(startCmd(path, 3, true));
                 showLog(out);
-                List<String> now = pids();
+                // 别只查一次：电视盒子 app_process 冷启动慢，server 经常在
+                // 3~10 秒后才出现在 /proc 里（之前就是这里查早了，第一次报失败，
+                // 紧接着体检期间 server 自己起来了，第二次点才显示已在运行）。
+                List<String> now = waitForServer();
                 if (!now.isEmpty()) {
                     log.log("✓ Shizuku server 已起来（旧版）：pid " + join(now));
                     return true;
@@ -220,6 +223,13 @@ final class ShizukuActivator {
             log.log("✗ 新版无 lib/*/libshizuku.so，旧版候选 start.sh 也都不存在。旧版请先手动打开 "
                     + "Shizuku 选一次 root 方式启动（可以失败）再重试；新版请确认 Shizuku 已安装（>=13.6.0）");
             return false;
+        }
+
+        // 放弃前最后再等一轮：上面最后一次尝试可能只是起得慢。
+        List<String> late = waitForServer();
+        if (!late.isEmpty()) {
+            log.log("✓ Shizuku server 已起来（晚到）：pid " + join(late));
+            return true;
         }
 
         log.log("✗ 所有候选都试过，server 仍然没起来");
@@ -242,15 +252,22 @@ final class ShizukuActivator {
         return r;
     }
 
-    /** 新版 starter fork 出 app_process 后再退出，server 可能晚 1~2 秒才出现：多等一轮。 */
+    /**
+     * starter fork 出 app_process 就退出了，真正 server 进程出现要等几秒
+     * （电视盒子冷启动 JVM 慢，实测 3~10 秒）。轮询最多 ~12 秒。
+     */
     private List<String> waitForServer() throws Exception {
-        List<String> now = pids();
-        if (!now.isEmpty()) return now;
-        try {
-            exec.run("/system/bin/sleep 2");
-        } catch (Exception ignored) {
+        for (int i = 0; i < 6; i++) {
+            if (i > 0) {
+                try {
+                    exec.run("/system/bin/sleep 2");
+                } catch (Exception ignored) {
+                }
+            }
+            List<String> now = pids();
+            if (!now.isEmpty()) return now;
         }
-        return pids();
+        return new ArrayList<>();
     }
 
     private String runScript(String text, String name) throws Exception {
