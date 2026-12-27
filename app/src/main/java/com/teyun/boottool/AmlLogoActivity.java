@@ -12,6 +12,7 @@ import android.text.method.ScrollingMovementMethod;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -38,11 +39,13 @@ public class AmlLogoActivity extends Activity {
 
     private static final int REQ_PICK = 4001;
     private static final int REQ_SAVE = 4002;
+    private static final int REQ_PICK_SYSTEM = 4003;
 
     /** 对外暴露的解包/替换目录。 */
     public static final String EXTRACT_DIR = "/sdcard/LogoTool/Amg";
 
     private TextView tvInfo, tvLog, tvMeta;
+    private Switch swSystemPicker;
     private ImageView ivPreview;
     private ListView lvEntries;
     private ArrayAdapter<String> adapter;
@@ -68,6 +71,11 @@ public class AmlLogoActivity extends Activity {
         sourceCache = new File(getFilesDir(), "aml_source.img");
         packedCache = new File(getFilesDir(), "aml_packed.img");
 
+        swSystemPicker = findViewById(R.id.swAmlSystemPicker);
+        swSystemPicker.setChecked(getPreferences(MODE_PRIVATE).getBoolean("use_system_picker", false));
+        swSystemPicker.setOnCheckedChangeListener((b, checked) ->
+                getPreferences(MODE_PRIVATE).edit().putBoolean("use_system_picker", checked).apply());
+
         tvInfo = findViewById(R.id.tvAmlInfo);
         tvLog = findViewById(R.id.tvAmlLog);
         tvMeta = findViewById(R.id.tvAmlMeta);
@@ -90,9 +98,16 @@ public class AmlLogoActivity extends Activity {
 
     private void pickImage() {
         try {
-            Intent i = new Intent(this, FilePickerActivity.class);
-            i.putExtra(FilePickerActivity.EXTRA_EXT, new String[]{".img", ".bin"});
-            startActivityForResult(i, REQ_PICK);
+            if (swSystemPicker.isChecked()) {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, REQ_PICK_SYSTEM);
+            } else {
+                Intent i = new Intent(this, FilePickerActivity.class);
+                i.putExtra(FilePickerActivity.EXTRA_EXT, new String[]{".img", ".bin"});
+                startActivityForResult(i, REQ_PICK);
+            }
         } catch (Exception e) {
             log(getString(R.string.aml_log_open_failed, e.getMessage()));
             toast(getString(R.string.aml_toast_failed));
@@ -115,6 +130,10 @@ public class AmlLogoActivity extends Activity {
                 name = displayName(uri);
             }
             if (uri != null) importLogo(uri, name);
+        } else if (req == REQ_PICK_SYSTEM) {
+            Uri uri = data.getData();
+            if (uri == null) return;
+            importLogo(uri, displayName(uri));
         } else if (req == REQ_SAVE) {
             Uri uri = data.getData();
             final byte[] bytes = pendingSave;

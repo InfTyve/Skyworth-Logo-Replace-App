@@ -58,13 +58,14 @@
                 android:layout_height="wrap_content"
                 android:text="@string/poc_title"
                 android:layout_marginTop="6dp" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAmlLogo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/aml_main_btn"
-                android:layout_marginTop="6dp" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAmlLogo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/aml_main_btn"
+            android:layout_marginTop="10dp" />
 
         <TextView android:id="@+id/tvPrivTitle"
             android:layout_width="match_parent"

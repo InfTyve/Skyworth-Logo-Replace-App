@@ -23,6 +23,13 @@
         android:textSize="11sp"
         android:textColor="#666666" />
 
+    <Switch
+        android:id="@+id/swAmlSystemPicker"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/aml_use_system_picker" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

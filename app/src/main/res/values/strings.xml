@@ -199,6 +199,7 @@
     <string name="aml_info_empty">未导入镜像，请点击「导入镜像」选择 Amlogic logo.img</string>
     <string name="aml_info_format">文件：%1$s\n%2$d 项资源 · 原大小 %3$s · 有效数据 0x%4$X</string>
     <string name="aml_hint_dir">解包目录：/sdcard/LogoTool/Amg/（导入新镜像会自动清空；替换目录里的图片后点「打包」）</string>
+    <string name="aml_use_system_picker">使用文件提供器（系统选择器，关闭则用内置文件管理）</string>
     <string name="aml_btn_pick">导入镜像</string>
     <string name="aml_btn_pack">打包</string>
     <string name="aml_btn_save">保存镜像</string>
