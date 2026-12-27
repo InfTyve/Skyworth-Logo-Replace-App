@@ -133,7 +133,7 @@ public class AmlLogoActivity extends Activity {
                 log(getString(R.string.aml_log_storage_request_android11));
             } catch (Exception e) {
                 try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_EXTERNAL_STORAGE_SETTINGS));
+                    startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
                     log(getString(R.string.aml_log_storage_request_android11));
                 } catch (Exception e2) {
                     pendingAfterStorage = null;
