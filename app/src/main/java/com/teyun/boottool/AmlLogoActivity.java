@@ -1,13 +1,18 @@
 package com.teyun.boottool;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.text.method.ScrollingMovementMethod;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
@@ -40,6 +45,7 @@ public class AmlLogoActivity extends Activity {
     private static final int REQ_PICK = 4001;
     private static final int REQ_SAVE = 4002;
     private static final int REQ_PICK_SYSTEM = 4003;
+    private static final int REQ_STORAGE_PERM = 4004;
 
     /** 对外暴露的解包/替换目录。 */
     public static final String EXTRACT_DIR = "/sdcard/LogoTool/Amg";
@@ -56,6 +62,7 @@ public class AmlLogoActivity extends Activity {
     private String sourceName = "logo.img";
     private AmlLogo.Image current;
     private byte[] pendingSave;
+    private Runnable pendingAfterStorage; // 获得存储权限后自动继续的操作
     private final SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
 
     @Override
@@ -94,9 +101,80 @@ public class AmlLogoActivity extends Activity {
 
         updateInfo();
         log(getString(R.string.aml_log_welcome));
+        ensureStorageAccess(null);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 从系统「所有文件访问」设置页返回时，部分 ROM 不回传结果，在此补判
+        if (pendingAfterStorage != null && (hasRoot() || hasStorageAccess())) {
+            onStorageResult(true);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(req, permissions, grantResults);
+        if (req == REQ_STORAGE_PERM) {
+            onStorageResult(grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED);
+        }
+    }
+
+    /** 无 root 时尝试申请内部存储权限；Android 11+ 走「所有文件访问」，低版本走运行时权限。 */
+    private boolean ensureStorageAccess(Runnable action) {
+        if (hasRoot() || hasStorageAccess()) return true;
+        pendingAfterStorage = action;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                Intent i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                i.setData(Uri.parse("package:" + getPackageName()));
+                startActivity(i);
+                log(getString(R.string.aml_log_storage_request_android11));
+            } catch (Exception e) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_EXTERNAL_STORAGE_SETTINGS));
+                    log(getString(R.string.aml_log_storage_request_android11));
+                } catch (Exception e2) {
+                    pendingAfterStorage = null;
+                    log(getString(R.string.aml_log_storage_failed, e2.getMessage()));
+                }
+            }
+        } else {
+            requestPermissions(new String[]{
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                    Manifest.permission.READ_EXTERNAL_STORAGE
+            }, REQ_STORAGE_PERM);
+            log(getString(R.string.aml_log_storage_request_legacy));
+        }
+        return false;
+    }
+
+    private boolean hasRoot() {
+        return new PrivilegeManager(this).isRoot();
+    }
+
+    private boolean hasStorageAccess() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return Environment.isExternalStorageManager();
+        }
+        return checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void onStorageResult(boolean granted) {
+        Runnable action = pendingAfterStorage;
+        pendingAfterStorage = null;
+        if (granted) {
+            log(getString(R.string.aml_log_storage_granted));
+            if (action != null) action.run();
+        } else {
+            log(getString(R.string.aml_log_storage_denied));
+        }
     }
 
     private void pickImage() {
+        if (!ensureStorageAccess(this::pickImage)) return;
         try {
             if (swSystemPicker.isChecked()) {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -211,6 +289,7 @@ public class AmlLogoActivity extends Activity {
 
     /** 读取 /sdcard/LogoTool/Amg 中对应的图片并重新打包。 */
     private void packDir() {
+        if (!ensureStorageAccess(this::packDir)) return;
         if (!sourceCache.exists()) {
             log(getString(R.string.aml_log_need_import));
             toast(getString(R.string.aml_toast_failed));
@@ -315,6 +394,7 @@ public class AmlLogoActivity extends Activity {
     }
 
     private void savePacked() {
+        if (!ensureStorageAccess(this::savePacked)) return;
         if (!packedCache.exists()) {
             log(getString(R.string.aml_log_need_pack));
             toast(getString(R.string.aml_toast_failed));

@@ -220,4 +220,9 @@
     <string name="aml_log_save_failed">✗ 保存镜像失败：%1$s</string>
     <string name="aml_toast_ok">操作完成</string>
     <string name="aml_toast_failed">操作失败，见日志</string>
+    <string name="aml_log_storage_request_android11">无 root 权限，正在申请「所有文件访问」以读写 /sdcard/LogoTool/Amg/…</string>
+    <string name="aml_log_storage_request_legacy">无 root 权限，正在申请内部存储读写权限…</string>
+    <string name="aml_log_storage_granted">✓ 已获得内部存储权限</string>
+    <string name="aml_log_storage_denied">✗ 未获得内部存储权限，请在系统设置中允许「所有文件访问」，或使用 root / 系统文件提供器</string>
+    <string name="aml_log_storage_failed">✗ 无法打开存储权限设置：%1$s</string>
 </resources>
