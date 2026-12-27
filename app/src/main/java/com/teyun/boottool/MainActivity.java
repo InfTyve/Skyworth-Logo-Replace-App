@@ -75,6 +75,8 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(this, MtkLogoActivity.class)));
         findViewById(R.id.btnPocRoot).setOnClickListener(v ->
                 startActivity(new Intent(this, PocRootActivity.class)));
+        findViewById(R.id.btnAmlLogo).setOnClickListener(v ->
+                startActivity(new Intent(this, AmlLogoActivity.class)));
 
         tvDevice = findViewById(R.id.tvDevice);
         tvPickedImage = findViewById(R.id.tvPickedImage);

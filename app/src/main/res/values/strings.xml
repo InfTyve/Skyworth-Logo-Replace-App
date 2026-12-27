@@ -192,4 +192,31 @@
     <string name="poc_btn_back">返回</string>
     <string name="poc_cmd_hint">输入命令（cmdexecutor 通道单条 ≤511 字节）</string>
     <string name="poc_notification_text">提权服务运行中</string>
+
+    <!-- Amlogic Logo 工具 -->
+    <string name="aml_main_btn">AML工具箱</string>
+    <string name="aml_title">AML Logo 工具</string>
+    <string name="aml_info_empty">未导入镜像，请点击「导入镜像」选择 Amlogic logo.img</string>
+    <string name="aml_info_format">文件：%1$s\n%2$d 项资源 · 原大小 %3$s · 有效数据 0x%4$X</string>
+    <string name="aml_hint_dir">解包目录：/sdcard/LogoTool/Amg/（导入新镜像会自动清空；替换目录里的图片后点「打包」）</string>
+    <string name="aml_btn_pick">导入镜像</string>
+    <string name="aml_btn_pack">打包</string>
+    <string name="aml_btn_save">保存镜像</string>
+    <string name="aml_btn_back">返回</string>
+    <string name="aml_preview_desc">图像预览</string>
+    <string name="aml_meta_format">%1$s · %2$s · %3$s · 打包文件 %4$s</string>
+    <string name="aml_log_welcome">导入 Amlogic logo.img 后会自动解包到 /sdcard/LogoTool/Amg/</string>
+    <string name="aml_log_parsing">正在解析 %1$s…</string>
+    <string name="aml_log_extracting">正在清空并解包到 %1$s…</string>
+    <string name="aml_log_extracted">已解包 %1$d 张图片到 %2$s，可直接替换其中的图片</string>
+    <string name="aml_log_open_failed">✗ 导入失败：%1$s</string>
+    <string name="aml_log_need_import">✗ 请先导入镜像</string>
+    <string name="aml_log_packing">正在读取目录图片并打包…</string>
+    <string name="aml_log_packed">✓ 打包完成，请点击「保存镜像」导出</string>
+    <string name="aml_log_pack_failed">✗ 打包失败：%1$s</string>
+    <string name="aml_log_need_pack">✗ 请先点击「打包」</string>
+    <string name="aml_log_saved">已保存镜像：%1$s</string>
+    <string name="aml_log_save_failed">✗ 保存镜像失败：%1$s</string>
+    <string name="aml_toast_ok">操作完成</string>
+    <string name="aml_toast_failed">操作失败，见日志</string>
 </resources>

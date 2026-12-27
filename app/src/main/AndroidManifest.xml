@@ -29,6 +29,12 @@
             android:exported="false"
             android:label="@string/mtk_title" />
 
+        <!-- Amlogic Logo 解包/打包工具 -->
+        <activity
+            android:name=".AmlLogoActivity"
+            android:exported="false"
+            android:label="@string/aml_title" />
+
         <!-- 还原页：内置三品牌 Logo 还原 -->
         <activity
             android:name=".RestoreActivity"
