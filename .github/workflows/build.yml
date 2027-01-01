@@ -9,7 +9,7 @@ on:
       build_type:
         description: 构建类型
         required: true
-        default: debug
+        default: release
         type: choice
         options:
           - debug
