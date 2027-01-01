@@ -8,42 +8,43 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.zip.CRC32;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 /**
  * Amlogic（晶晨）AML_RES! logo.img 解包/打包核心实现（纯 Java，对应 Python 版脚本）。
  *
- * 镜像结构：
+ * 镜像结构（对应 u-boot 的 AmlResImgHead_t / pack_header）：
  *   Header 0x40 字节：
- *     +0x00 u32 magic = 0x31A99458
- *     +0x04 u32 version = 2
- *     +0x08 8s  signature = "AML_RES!"
+ *     +0x00 u32 crc            ~crc32(+0x04 起至 total_len) 的晶晨校验值，随镜像内容变化
+ *     +0x04 u32 version        1 或 2
+ *     +0x08 8s  signature      "AML_RES!"，格式标识
  *     +0x10 u32 total_len      有效数据末尾偏移
  *     +0x14 u32 count          资源项数
- *     +0x18 u32 field_0x18     通常为 0x10
- *     +0x1C u32 field_0x1C     通常为 0
+ *     +0x18 u32 align_sz       数据对齐粒度（通常 16）
+ *     +0x1C u32 reserved
  *     +0x20 32 字节保留
  *   Entry 每项 0x40 字节：
  *     +0x00 u32 magic = 0x27051956 (U-Boot IH_MAGIC)
- *     +0x04 u32 reserved
+ *     +0x04 u32 hcrc
  *     +0x08 u32 data_len       数据长度（可能是 gzip 压缩后的长度）
  *     +0x0C u32 data_offset    数据起始偏移
- *     +0x10 u32 reserved
+ *     +0x10 u32 end
  *     +0x14 u32 next_ptr       下一表项偏移，最后一项为 0
- *     +0x18 u32 reserved
- *     +0x1C u32 id             通常为 0x800 + index
+ *     +0x18 u32 dcrc
+ *     +0x1C u32 id
  *     +0x20 32s name           资源名（bootup / upgrade_success 等）
- *   Data 从 0x40 + count * 0x40 开始，每项后填充 1~16 字节使下一项落在
- *   下一个 16 字节边界；内容为裸 BMP 或 gzip 压缩的 BMP。
+ *   Data 从 0x40 + count * 0x40 开始，每项后填充 1~align_sz 字节使下一项落在
+ *   下一个 align_sz 字节边界；内容为裸 BMP 或 gzip 压缩的 BMP。
  */
 public final class AmlLogo {
 
-    public static final int HEADER_MAGIC = 0x31A99458;
     public static final int ENTRY_MAGIC = 0x27051956;
     public static final int HEADER_SIZE = 0x40;
     public static final int ENTRY_SIZE = 0x40;
-    public static final int ALIGN = 16;
+    public static final int VERSION_V1 = 1;
+    public static final int VERSION_V2 = 2;
     private static final byte[] SIGNATURE = "AML_RES!".getBytes(StandardCharsets.US_ASCII);
 
     private AmlLogo() {}
@@ -68,15 +69,15 @@ public final class AmlLogo {
     public static final class Image {
         public final byte[] bytes;
         public final int imageSize;
-        public final int version, field18, field1c, totalLen, count;
+        public final int version, alignSz, field1c, totalLen, count;
         public final List<Entry> entries;
 
-        Image(byte[] bytes, int version, int field18, int field1c, int totalLen,
+        Image(byte[] bytes, int version, int alignSz, int field1c, int totalLen,
               int count, List<Entry> entries) {
             this.bytes = bytes;
             this.imageSize = bytes.length;
             this.version = version;
-            this.field18 = field18;
+            this.alignSz = alignSz;
             this.field1c = field1c;
             this.totalLen = totalLen;
             this.count = count;
@@ -89,18 +90,23 @@ public final class AmlLogo {
         if (data == null || data.length < HEADER_SIZE) {
             throw new IOException("文件过小，不是有效的 logo.img");
         }
-        int magic = u32(data, 0);
         int version = u32(data, 4);
         byte[] sig = Arrays.copyOfRange(data, 8, 16);
-        if (magic != HEADER_MAGIC || !Arrays.equals(sig, SIGNATURE)) {
+        if (!Arrays.equals(sig, SIGNATURE)) {
             throw new IOException(String.format(Locale.US,
-                    "镜像头不匹配：magic=0x%08x, signature=%s（期望 AML_RES!）",
-                    magic, new String(sig, StandardCharsets.US_ASCII)));
+                    "镜像头不匹配：signature=%s（期望 AML_RES!）",
+                    new String(sig, StandardCharsets.US_ASCII)));
+        }
+        if (version != VERSION_V1 && version != VERSION_V2) {
+            throw new IOException("不支持的 AML_RES 版本：" + version);
         }
         int totalLen = u32(data, 0x10);
         int count = u32(data, 0x14);
-        int field18 = u32(data, 0x18);
+        int alignSz = u32(data, 0x18);
         int field1c = u32(data, 0x1C);
+        if (alignSz <= 0 || (alignSz & (alignSz - 1)) != 0) {
+            throw new IOException("数据对齐参数异常：align_sz=" + alignSz);
+        }
         if (count <= 0 || HEADER_SIZE + count * ENTRY_SIZE > data.length) {
             throw new IOException("资源数量异常：count=" + count);
         }
@@ -143,7 +149,7 @@ public final class AmlLogo {
             e.fileName = fileNameFor(e);
             entries.add(e);
         }
-        return new Image(data, version, field18, field1c, totalLen, count, entries);
+        return new Image(data, version, alignSz, field1c, totalLen, count, entries);
     }
 
     /**
@@ -172,7 +178,7 @@ public final class AmlLogo {
         int[] offsets = new int[count];
         for (int i = 0; i < count; i++) {
             offsets[i] = cursor;
-            cursor = alignNext(cursor + payloads[i].length);
+            cursor = alignNext(cursor + payloads[i].length, base.alignSz);
         }
         int totalLen = cursor;
         int imageSize = base.imageSize;
@@ -182,12 +188,11 @@ public final class AmlLogo {
         }
 
         byte[] out = new byte[imageSize];
-        putU32(out, 0, HEADER_MAGIC);
         putU32(out, 4, base.version);
         System.arraycopy(SIGNATURE, 0, out, 8, 8);
         putU32(out, 0x10, totalLen);
         putU32(out, 0x14, count);
-        putU32(out, 0x18, base.field18);
+        putU32(out, 0x18, base.alignSz);
         putU32(out, 0x1C, base.field1c);
 
         for (int i = 0; i < count; i++) {
@@ -208,12 +213,20 @@ public final class AmlLogo {
             System.arraycopy(nameBytes, 0, out, off + 32, nameBytes.length);
             System.arraycopy(payloads[i], 0, out, offsets[i], payloads[i].length);
         }
+        putU32(out, 0, amlCrc(out, 4, totalLen));
         return out;
     }
 
-    /** 每项数据后至少保留 1 字节填充，再对齐到下一个 16 字节边界。 */
-    private static int alignNext(int value) {
-        return (value / ALIGN + 1) * ALIGN;
+    /** 每项数据后至少保留 1 字节填充，再对齐到下一个 align 字节边界。 */
+    private static int alignNext(int value, int align) {
+        return (value / align + 1) * align;
+    }
+
+    /** 晶晨资源头部 CRC：标准 CRC32 按位取反。 */
+    private static int amlCrc(byte[] b, int from, int to) {
+        CRC32 crc = new CRC32();
+        crc.update(b, from, to - from);
+        return (int) ~crc.getValue();
     }
 
     /** 解包到 /sdcard/LogoTool/Amg 时使用的文件名：<序号>_<资源名>.bmp。 */
