@@ -22,6 +22,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # push 触发时没有 inputs，回退到 debug
+      BUILD_TYPE: ${{ inputs.build_type || 'debug' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -57,7 +60,7 @@ jobs:
 
       - name: Build
         run: |
-          if [ "${{ inputs.build_type }}" = "release" ]; then
+          if [ "$BUILD_TYPE" = "release" ]; then
             gradle assembleRelease
           else
             gradle assembleDebug
@@ -66,7 +69,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BootLogoReplace-${{ inputs.build_type }}
-          path: app/build/outputs/apk/${{ inputs.build_type }}/*.apk
+          name: BootLogoReplace-${{ env.BUILD_TYPE }}
+          path: app/build/outputs/apk/${{ env.BUILD_TYPE }}/*.apk
           if-no-files-found: error
 
