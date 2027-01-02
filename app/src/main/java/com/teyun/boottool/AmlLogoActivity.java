@@ -30,6 +30,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -61,6 +62,7 @@ public class AmlLogoActivity extends Activity {
     private File packedCache;   // 私有目录缓存打包结果
     private String sourceName = "logo.img";
     private AmlLogo.Image current;
+    private int selected;       // 列表当前选中项，重新渲染时保持
     private byte[] pendingSave;
     private Runnable pendingAfterStorage; // 获得存储权限后自动继续的操作
     private final SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
@@ -111,6 +113,8 @@ public class AmlLogoActivity extends Activity {
         if (pendingAfterStorage != null && (hasRoot() || hasStorageAccess())) {
             onStorageResult(true);
         }
+        // 目录里的图片可能刚被文件管理器替换，回到本页时按磁盘内容刷新预览
+        if (current != null) selectEntry(selected);
     }
 
     @Override
@@ -247,12 +251,17 @@ public class AmlLogoActivity extends Activity {
     }
 
     private void onImported(AmlLogo.Image parsed, String name) {
-        current = parsed;
         sourceName = name;
-        ivPreview.setImageDrawable(null);
-        tvMeta.setText("");
+        selected = 0;
+        showImage(parsed);
+        log(getString(R.string.aml_log_extracted, parsed.entries.size(), EXTRACT_DIR));
+    }
+
+    /** 按给定镜像重新渲染资源列表与预览，导入后与打包后共用。 */
+    private void showImage(AmlLogo.Image img) {
+        current = img;
         labels.clear();
-        for (AmlLogo.Entry e : parsed.entries) {
+        for (AmlLogo.Entry e : img.entries) {
             String comp = e.compressed ? "gzip" : "raw";
             String size = e.width > 0 ? e.width + "x" + e.height + " " + e.bpp + "bpp" : "非 BMP";
             labels.add(String.format(Locale.US, "%02d %s  %s  %s  %s",
@@ -260,22 +269,62 @@ public class AmlLogoActivity extends Activity {
         }
         adapter.notifyDataSetChanged();
         updateInfo();
-        if (!parsed.entries.isEmpty()) selectEntry(0);
-        log(getString(R.string.aml_log_extracted, parsed.entries.size(), EXTRACT_DIR));
+        if (!img.entries.isEmpty()) selectEntry(selected);
     }
 
     private void selectEntry(int position) {
         if (current == null || position < 0 || position >= current.entries.size()) return;
-        final AmlLogo.Entry e = current.entries.get(position);
-        String comp = e.compressed ? "gzip" : "raw";
-        String size = e.width > 0 ? e.width + "x" + e.height + " " + e.bpp + "bpp" : "非 BMP";
-        tvMeta.setText(getString(R.string.aml_meta_format,
-                e.name, size, comp, e.fileName));
+        selected = position;
+        final AmlLogo.Image img = current;
+        final AmlLogo.Entry e = img.entries.get(position);
+        showMeta(e, null);
         ivPreview.setImageBitmap(null);
         new Thread(() -> {
-            final Bitmap bmp = decodePreview(e.decoded);
-            runOnUiThread(() -> ivPreview.setImageBitmap(bmp));
+            byte[] bmp = e.decoded;
+            int[] spec = null;
+            File file = findImageFile(new File(EXTRACT_DIR), e);
+            if (file != null) {
+                try {
+                    byte[] disk = loadAsBmp(file, e, true);
+                    if (!Arrays.equals(disk, bmp)) {
+                        bmp = disk;
+                        spec = bmpSpec(disk);
+                    }
+                } catch (Exception ignored) {
+                    // 读不了就继续显示镜像里的原图
+                }
+            }
+            final Bitmap preview = decodePreview(bmp);
+            final int[] replacedSpec = spec;
+            runOnUiThread(() -> {
+                if (current != img || selected != position) return;
+                if (replacedSpec != null) showMeta(e, replacedSpec);
+                ivPreview.setImageBitmap(preview);
+            });
         }, "aml-preview").start();
+    }
+
+    private void showMeta(AmlLogo.Entry e, int[] replacedSpec) {
+        String comp = e.compressed ? "gzip" : "raw";
+        String size = e.width > 0 ? e.width + "x" + e.height + " " + e.bpp + "bpp" : "非 BMP";
+        String meta = getString(R.string.aml_meta_format, e.name, size, comp, e.fileName);
+        if (replacedSpec != null) {
+            meta += String.format(Locale.US, " · 已替换 %dx%d %dbpp",
+                    replacedSpec[0], replacedSpec[1], replacedSpec[2]);
+        }
+        tvMeta.setText(meta);
+    }
+
+    /** 从 BMP 头取 {宽, 高, 位深}；非 BMP 返回 null。 */
+    private static int[] bmpSpec(byte[] bmp) {
+        if (bmp == null || bmp.length < 54 || bmp[0] != 'B' || bmp[1] != 'M') return null;
+        int w = (bmp[18] & 0xFF) | ((bmp[19] & 0xFF) << 8)
+                | ((bmp[20] & 0xFF) << 16) | ((bmp[21] & 0xFF) << 24);
+        int h = (bmp[22] & 0xFF) | ((bmp[23] & 0xFF) << 8)
+                | ((bmp[24] & 0xFF) << 16) | ((bmp[25] & 0xFF) << 24);
+        int bpp = (bmp[28] & 0xFF) | ((bmp[29] & 0xFF) << 8);
+        if (w <= 0 || h == 0) return null;
+        return new int[]{w, Math.abs(h), bpp};
     }
 
     private Bitmap decodePreview(byte[] bmpBytes) {
@@ -312,7 +361,15 @@ public class AmlLogoActivity extends Activity {
                 }
                 byte[] packed = AmlLogo.pack(base, decodedList);
                 writeFileSafely(packedCache, packed);
+                final AmlLogo.Image packedImage = AmlLogo.parse(packed);
+                for (int i = 0; i < base.entries.size(); i++) {
+                    AmlLogo.Entry e = base.entries.get(i);
+                    if (decodedList[i] != null && !Arrays.equals(decodedList[i], e.decoded)) {
+                        log("  " + e.fileName + " 已替换为 " + AmlLogo.describeBmp(decodedList[i]));
+                    }
+                }
                 runOnUiThread(() -> {
+                    showImage(packedImage);
                     log(getString(R.string.aml_log_packed));
                     toast(getString(R.string.aml_toast_ok));
                 });
@@ -344,6 +401,10 @@ public class AmlLogoActivity extends Activity {
 
     /** 读取替换图片：BMP 原样使用；PNG/JPG 等转为与原资源一致的 BMP 规格。 */
     private byte[] loadAsBmp(File file, AmlLogo.Entry e) throws IOException {
+        return loadAsBmp(file, e, false);
+    }
+
+    private byte[] loadAsBmp(File file, AmlLogo.Entry e, boolean quiet) throws IOException {
         byte[] raw = readFileSafely(file);
         if (raw.length >= 54 && raw[0] == 'B' && raw[1] == 'M') return raw;
         Bitmap src = BitmapFactory.decodeByteArray(raw, 0, raw.length);
@@ -355,7 +416,9 @@ public class AmlLogoActivity extends Activity {
         byte[] bmp = encodeBmp(scaled, e.bpp == 32 ? 32 : 24);
         if (scaled != src) scaled.recycle();
         src.recycle();
-        log("  " + file.getName() + " 已转换为 " + w + "x" + h + " " + (e.bpp == 32 ? 32 : 24) + "bpp BMP");
+        if (!quiet) {
+            log("  " + file.getName() + " 已转换为 " + w + "x" + h + " " + (e.bpp == 32 ? 32 : 24) + "bpp BMP");
+        }
         return bmp;
     }
 
